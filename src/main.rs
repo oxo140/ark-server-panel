@@ -2,6 +2,7 @@ mod catalog;
 mod config;
 mod connections;
 mod console;
+mod junie;
 mod manager;
 mod metrics;
 mod model;

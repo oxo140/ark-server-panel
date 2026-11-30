@@ -2322,5 +2322,189 @@
   "QR code vers https://tailscale.com/download": [
     "QR code for https://tailscale.com/download",
     "Código QR para https://tailscale.com/download"
+  ],
+  "Assistant Junie": [
+    "Junie assistant",
+    "Asistente Junie"
+  ],
+  "CONFIGURER SANS CONNAÎTRE LES MULTIPLICATEURS": [
+    "CONFIGURE WITHOUT KNOWING THE MULTIPLIERS",
+    "CONFIGURA SIN CONOCER LOS MULTIPLICADORES"
+  ],
+  "Décrivez comment vous voulez jouer. Junie explique les réglages et le panneau vérifie sa proposition.": [
+    "Describe how you want to play. Junie explains the settings and the panel checks its proposal.",
+    "Describe cómo quieres jugar. Junie explica los ajustes y el panel comprueba su propuesta."
+  ],
+  "Connexion Junie": [
+    "Junie connection",
+    "Conexión Junie"
+  ],
+  "Junie CLI fonctionne sur la machine du panneau avec votre compte JetBrains. Internet et l’accès Junie Lite sont nécessaires.": [
+    "Junie CLI runs on the panel's host using your JetBrains account. Internet and Junie Lite access are required.",
+    "Junie CLI se ejecuta en el equipo del panel con tu cuenta JetBrains. Requiere Internet y acceso a Junie Lite."
+  ],
+  "Installer Junie": [
+    "Install Junie",
+    "Instalar Junie"
+  ],
+  "Connecter mon compte": [
+    "Connect my account",
+    "Conectar mi cuenta"
+  ],
+  "Arrêter Junie pour ce panneau": [
+    "Stop Junie for this panel",
+    "Detener Junie para este panel"
+  ],
+  "Ouvrir la connexion JetBrains": [
+    "Open JetBrains sign-in",
+    "Abrir inicio de sesión JetBrains"
+  ],
+  "Connexion depuis un autre PC": [
+    "Signing in from another PC",
+    "Iniciar sesión desde otro PC"
+  ],
+  "Si le navigateur revient sur une adresse localhost qui ne charge pas après la connexion officielle, copiez cette adresse complète ici pour transmettre la validation au panneau.": [
+    "If the browser returns to a localhost address that does not load after official sign-in, paste the complete address here to forward the confirmation to the panel.",
+    "Si el navegador vuelve a una dirección localhost que no carga tras el inicio de sesión oficial, pega aquí la dirección completa para enviar la confirmación al panel."
+  ],
+  "Adresse de retour JetBrains": [
+    "JetBrains callback address",
+    "Dirección de retorno JetBrains"
+  ],
+  "Transmettre la validation": [
+    "Forward confirmation",
+    "Enviar confirmación"
+  ],
+  "Arrêter Junie ici ne déconnecte pas votre compte des autres applications.": [
+    "Stopping Junie here does not sign your account out of other applications.",
+    "Detener Junie aquí no cierra tu sesión en otras aplicaciones."
+  ],
+  "Votre façon de jouer": [
+    "Your play style",
+    "Tu forma de jugar"
+  ],
+  "Serveur à configurer": [
+    "Server to configure",
+    "Servidor que configurar"
+  ],
+  "Ajoutez un serveur pour recevoir une proposition adaptée.": [
+    "Add a server to receive a tailored proposal.",
+    "Añade un servidor para recibir una propuesta adaptada."
+  ],
+  "Solo PvE · peu de temps": [
+    "Solo PvE · limited time",
+    "PvE solo · poco tiempo"
+  ],
+  "Duo PvE · progression équilibrée": [
+    "Duo PvE · balanced progression",
+    "PvE dúo · progreso equilibrado"
+  ],
+  "Comprendre mes réglages": [
+    "Understand my settings",
+    "Entender mis ajustes"
+  ],
+  "Décrivez votre partie": [
+    "Describe your game",
+    "Describe tu partida"
+  ],
+  "Nous sommes deux en PvE, deux heures le soir. Je voudrais moins de récolte et un Rex adulte en environ trois heures, avec une empreinte à 100 % accessible.": [
+    "We play PvE as a duo, two hours in the evening. I want less gathering and an adult Rex in about three hours, with achievable 100% imprinting.",
+    "Jugamos PvE en dúo, dos horas por la tarde. Quiero menos recolección y un Rex adulto en unas tres horas, con una impronta del 100 % alcanzable."
+  ],
+  "Sont transmis à Junie : votre description, la carte et les réglages guidés. Aucun mot de passe, adresse IP, chemin local ou journal du serveur n’est envoyé. Ne saisissez pas de secret dans votre demande.": [
+    "Junie receives your description, map and guided settings. No server password, IP address, local path or log is sent. Do not enter secrets in your request.",
+    "Junie recibe tu descripción, el mapa y los ajustes guiados. No se envían contraseñas, direcciones IP, rutas locales ni registros del servidor. No incluyas secretos en tu petición."
+  ],
+  "Proposer des réglages": [
+    "Suggest settings",
+    "Proponer ajustes"
+  ],
+  "Junie prépare une proposition…": [
+    "Junie is preparing a proposal…",
+    "Junie está preparando una propuesta…"
+  ],
+  "Réponse Junie en cours": [
+    "Waiting for Junie",
+    "Esperando a Junie"
+  ],
+  "Proposition expliquée": [
+    "Explained proposal",
+    "Propuesta explicada"
+  ],
+  "Les explications restent dans la langue choisie au moment de la demande.": [
+    "Explanations stay in the language selected when you sent the request.",
+    "Las explicaciones se mantienen en el idioma seleccionado al enviar la petición."
+  ],
+  "Estimations vérifiées par le panneau": [
+    "Estimates checked by the panel",
+    "Estimaciones comprobadas por el panel"
+  ],
+  "La proposition ne modifie pas le serveur. Préparez-la en brouillon, vérifiez les curseurs, puis enregistrez les réglages lorsque le serveur est arrêté.": [
+    "The proposal does not change the server. Prepare it as a draft, review the sliders, then save the settings when the server is stopped.",
+    "La propuesta no modifica el servidor. Prepárala como borrador, revisa los controles y guarda los ajustes cuando el servidor esté detenido."
+  ],
+  "Préparer cette proposition en brouillon": [
+    "Prepare this proposal as a draft",
+    "Preparar esta propuesta como borrador"
+  ],
+  "Connecter Junie pour commencer.": [
+    "Connect Junie to get started.",
+    "Conecta Junie para empezar."
+  ],
+  "Connexion au compte Junie…": [
+    "Connecting to Junie account…",
+    "Conectando con la cuenta Junie…"
+  ],
+  "Valider la connexion officielle Junie si elle est demandée.": [
+    "Complete official Junie sign-in if requested.",
+    "Completa el inicio de sesión oficial de Junie si se solicita."
+  ],
+  "Compte Junie connecté · Junie Lite": [
+    "Junie account connected · Junie Lite",
+    "Cuenta Junie conectada · Junie Lite"
+  ],
+  "Junie prépare la réponse…": [
+    "Junie is preparing the response…",
+    "Junie está preparando la respuesta…"
+  ],
+  "Dernière demande échouée. Junie reste connecté ; vous pouvez réessayer.": [
+    "The last request failed. Junie is still connected; you can try again.",
+    "La última petición falló. Junie sigue conectado; puedes volver a intentarlo."
+  ],
+  "Junie arrêté pour ce panneau. Le compte reste connecté dans Junie CLI.": [
+    "Junie stopped for this panel. The account stays signed in to Junie CLI.",
+    "Junie detenido para este panel. La cuenta sigue conectada en Junie CLI."
+  ],
+  "Installation officielle Junie en cours…": [
+    "Installing official Junie CLI…",
+    "Instalando Junie CLI oficial…"
+  ],
+  "Junie installé. Connecter le compte.": [
+    "Junie installed. Connect your account.",
+    "Junie instalado. Conecta tu cuenta."
+  ],
+  "Proposition préparée en brouillon. Vérifiez puis enregistrez, serveur arrêté.": [
+    "Proposal prepared as a draft. Review it, then save with the server stopped.",
+    "Propuesta preparada como borrador. Revísala y guarda con el servidor detenido."
+  ],
+  "Décrivez votre partie avant de demander une proposition.": [
+    "Describe your game before requesting a proposal.",
+    "Describe tu partida antes de pedir una propuesta."
+  ],
+  "Aucune proposition disponible.": [
+    "No proposal available.",
+    "No hay ninguna propuesta disponible."
+  ],
+  "Je joue seul en PvE, environ une heure le soir. Je veux limiter les corvées, comprendre chaque changement et garder une progression intéressante. Propose des réglages pour débuter.": [
+    "I play solo PvE for about an hour in the evening. I want fewer chores, an explanation of each change and interesting progression. Suggest beginner settings.",
+    "Juego PvE solo alrededor de una hora por la tarde. Quiero reducir las tareas repetitivas, entender cada cambio y mantener un progreso interesante. Propón ajustes para empezar."
+  ],
+  "Nous jouons à deux en PvE, deux heures le soir. Nous voulons une progression équilibrée, moins de récolte et un Rex adulte en environ trois heures, avec une empreinte à 100 % accessible.": [
+    "We play PvE as a duo for two hours in the evening. We want balanced progression, less gathering and an adult Rex in about three hours, with achievable 100% imprinting.",
+    "Jugamos PvE en dúo dos horas por la tarde. Queremos un progreso equilibrado, menos recolección y un Rex adulto en unas tres horas, con una impronta del 100 % alcanzable."
+  ],
+  "Explique mes réglages actuels comme à un débutant. Signale les incohérences importantes et pose des questions avant de proposer de gros changements.": [
+    "Explain my current settings to a beginner. Flag important inconsistencies and ask questions before suggesting major changes.",
+    "Explica mis ajustes actuales para un principiante. Señala incoherencias importantes y haz preguntas antes de proponer grandes cambios."
   ]
 }

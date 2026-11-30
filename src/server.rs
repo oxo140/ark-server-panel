@@ -31,6 +31,7 @@ pub struct Core {
     health: HashMap<String, Value>,
 }
 pub struct App {
+    junie: Arc<crate::junie::Bridge>,
     core: Mutex<Core>,
     data: PathBuf,
     token: String,
@@ -101,6 +102,7 @@ async fn api(State(app): State<Shared>, headers: HeaderMap, Json(input): Json<Va
 }
 pub fn router(app: Shared) -> Router {
     Router::new()
+        .route("/junie.js",get(||async{secure(include_str!("../web/junie.js"),Some("application/javascript; charset=utf-8"))}))
         .route("/i18n.js",get(||async{secure(format!("window.ARK_TRANSLATIONS={};\n{}",include_str!("../web/translations.json"),include_str!("../web/i18n.js")),Some("application/javascript; charset=utf-8"))}))
         .route("/tailscale-qr.svg",get(||async{secure(crate::tailscale::download_qr(),Some("image/svg+xml; charset=utf-8"))}))
         .route("/",get(||async{secure(Html(include_str!("../web/index.html")),None)}))
@@ -150,6 +152,7 @@ pub async fn serve() -> Result<(), String> {
     }
     let settings: Settings = model::load(&data.join("settings.json"))?;
     let app = Arc::new(App {
+        junie: Arc::new(crate::junie::Bridge::new()),
         core: Mutex::new(Core {
             settings,
             manager: Manager::new(data.clone())?,
@@ -170,6 +173,7 @@ pub async fn serve() -> Result<(), String> {
         steam_busy: AtomicBool::new(false),
         metrics: crate::metrics::start(data),
     });
+    app.junie.resume(app.data.clone());
     let background = app.clone();
     let health_app = app.clone();
     tokio::spawn(async move {
@@ -259,6 +263,25 @@ fn idle(core: &mut Core, p: &Profile) -> Result<(), String> {
 }
 async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
     let action = field(&input, "action")?;
+    match action {
+        "junieStatus" => return Ok(app.junie.status().await),
+        "junieConnect" => return app.junie.connect(&app.data).await,
+        "junieDisconnect" => return app.junie.disconnect(&app.data).await,
+        "junieInstall" => return app.junie.install(app.data.clone()).await,
+        "junieCallback" => return app.junie.callback(field(&input, "url")?).await,
+        "junieSuggest" | "junieDraft" => {
+            let (p, language) = {
+                let c = app.core.lock().await;
+                (profile(&c, field(&input, "id")?)?, c.settings.language)
+            };
+            return if action == "junieSuggest" {
+                app.junie.suggest(p, language, field(&input, "goal")?).await
+            } else {
+                app.junie.draft(&p, field(&input, "proposalId")?).await
+            };
+        }
+        _ => {}
+    }
     if action == "setLanguage" {
         let language: model::Language = serde_json::from_value(input["language"].clone())
             .map_err(|_| "Language must be en, fr or es.".to_string())?;
@@ -1224,6 +1247,7 @@ mod http_tests {
             update_busy: AtomicBool::new(false),
             steam_busy: AtomicBool::new(false),
             metrics: crate::metrics::empty(),
+            junie: Arc::new(crate::junie::Bridge::new()),
         });
         (app, p, root)
     }
@@ -1326,6 +1350,7 @@ mod http_tests {
             update_busy: AtomicBool::new(false),
             steam_busy: AtomicBool::new(false),
             metrics: crate::metrics::empty(),
+            junie: Arc::new(crate::junie::Bridge::new()),
         });
         let service =
             tokio::spawn(async move { axum::serve(listener, router(app)).await.unwrap() });

@@ -1,5 +1,17 @@
 # ARK Server Panel
 
+### Version 2.1.0 — Assistant Junie
+
+L’onglet **Junie assistant** aide les débutants à décrire leur partie (solo, duo, temps disponible) et à comprendre les réglages. Installez Junie avec le bouton proposé si nécessaire, puis connectez votre compte JetBrains depuis le lien officiel. Junie CLI s’exécute sur la machine du panneau, sans fenêtre console ; Internet et un accès à Junie Lite sont nécessaires. Les conditions et quotas sont ceux de votre compte JetBrains.
+
+Le modèle reçoit votre demande, la carte, la présence éventuelle de mods et les réglages guidés. Le panneau n’ajoute aucun mot de passe, adresse IP, nom de serveur, chemin local ou journal. Ne saisissez pas de secret dans la demande. L’agent utilise exclusivement Junie Lite, sans accès aux INI, au terminal ou aux outils MCP par le pont du panneau. Les recherches web restent possibles. Il ne s’agit pas d’un bac à sable Windows : le CLI installé s’exécute avec les droits de votre session.
+
+Chaque proposition explique ses changements. Rust contrôle les clés, types et limites, puis calcule les estimations existantes. **Prepare this proposal as a draft** ouvre les curseurs sans écrire sur disque. Vérifiez puis enregistrez lorsque le serveur est arrêté ; les sauvegardes et contrôles habituels s’appliquent. Une modification des fichiers ou du profil invalide la proposition. L’interface et les demandes d’exemple existent en anglais, français et espagnol ; la réponse est demandée dans la langue active.
+
+Pour une connexion JetBrains depuis un autre PC, le formulaire accepte le retour localhost uniquement s’il correspond à la connexion en cours. **Stop Junie for this panel** arrête les processus Junie du panneau et sa reconnexion automatique, sans déconnecter les autres applications du compte. Le programme ne lance aucune installation ou connexion Junie tant que vous ne l’avez pas demandée.
+
+Tests de parcours : `node tests/junie-integration.cjs` utilise un faux CLI compilé depuis `tests/junie-fixture.rs`, un profil et des données isolés, sans compte ni serveur ARK. `--real` utilise le Junie installé pour tester une demande fictive ; il ne faut pas exécuter ces deux modes simultanément (même port de test).
+
 ### Version 2.0.0
 
 - Un seul réglage **Niveau maximum des dinos sauvages** remplace les deux curseurs de difficulté et la case de difficulté forcée dans l’éditeur guidé. Le chargement lit les anciens INI sans les modifier. À l’enregistrement de ce réglage, le panneau écrit les paramètres natifs correspondants et désactive la difficulté forcée concurrente. Les estimations Tek et Wyvernes/Rock Drakes restent affichées sous le curseur.
