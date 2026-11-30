@@ -992,7 +992,7 @@ pub fn patch(text: &str, section: &str, key: &str, value: &str) -> String {
 pub fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
-fn read_file(p: &Profile, name: &str) -> Result<(bool, String), String> {
+pub(crate) fn read_file(p: &Profile, name: &str) -> Result<(bool, String), String> {
     match fs::read(model::ini_path(p, name)?) {
         Ok(bytes) => {
             if bytes.len() > 1024 * 1024 {

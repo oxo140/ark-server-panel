@@ -38,6 +38,21 @@ async fn receive(stream: &mut TcpStream) -> Result<(i32, i32, String), String> {
     ))
 }
 pub async fn command(port: u16, password: &str, text: &str) -> Result<String, String> {
+    command_mode(port, password, text, false).await
+}
+// ARK may close RCON immediately after DoExit. Authentication and a successful
+// write are required, but shutdown must be confirmed from the process, not a reply.
+pub async fn exit(port: u16, password: &str) -> Result<(), String> {
+    command_mode(port, password, "DoExit", true)
+        .await
+        .map(|_| ())
+}
+async fn command_mode(
+    port: u16,
+    password: &str,
+    text: &str,
+    no_reply: bool,
+) -> Result<String, String> {
     timeout(Duration::from_secs(10), async {
         let mut stream = TcpStream::connect(("127.0.0.1", port)).await.map_err(|_| {
             "RCON inaccessible. Vérifier le port, le serveur et RCONEnabled.".to_string()
@@ -59,6 +74,10 @@ pub async fn command(port: u16, password: &str, text: &str) -> Result<String, St
             .write_all(&packet(2, 2, text))
             .await
             .map_err(|e| e.to_string())?;
+        if no_reply {
+            stream.flush().await.map_err(|e| e.to_string())?;
+            return Ok("Arrêt transmis ; attente de la fin du processus.".into());
+        }
         let mut result = String::new();
         loop {
             let response = timeout(

@@ -2506,5 +2506,153 @@
   "Explique mes réglages actuels comme à un débutant. Signale les incohérences importantes et pose des questions avant de proposer de gros changements.": [
     "Explain my current settings to a beginner. Flag important inconsistencies and ask questions before suggesting major changes.",
     "Explica mis ajustes actuales para un principiante. Señala incoherencias importantes y haz preguntas antes de proponer grandes cambios."
+  ],
+  "VOS MONDES CONNECTÉS": [
+    "YOUR CONNECTED WORLDS",
+    "TUS MUNDOS CONECTADOS"
+  ],
+  "Regroupez les serveurs de cette machine pour voyager entre les cartes.": [
+    "Group servers on this machine to travel between maps.",
+    "Agrupa los servidores de este equipo para viajar entre mapas."
+  ],
+  "Arrêtez les serveurs concernés avant d’enregistrer. Un serveur appartient à un seul cluster. Les changements prennent effet au prochain lancement.": [
+    "Stop affected servers before saving. Each server belongs to one cluster. Changes take effect on the next launch.",
+    "Detén los servidores afectados antes de guardar. Cada servidor pertenece a un solo clúster. Los cambios se aplican en el próximo inicio."
+  ],
+  "Les membres partagent un identifiant et un dossier local gérés par le panneau. Les cases autorisent l’envoi et la réception. Un serveur retiré du cluster garde ses fichiers de transfert, mais ses transferts sont bloqués.": [
+    "Members share an ID and local folder managed by the panel. Checkboxes allow both uploads and downloads. A removed server keeps its transfer files, but its transfers are blocked.",
+    "Los miembros comparten un ID y una carpeta local gestionados por el panel. Las casillas permiten subidas y descargas. Un servidor retirado conserva sus archivos de transferencia, pero se bloquean sus transferencias."
+  ],
+  "+ Créer un cluster": [
+    "+ Create a cluster",
+    "+ Crear un clúster"
+  ],
+  "Enregistrer les clusters": [
+    "Save clusters",
+    "Guardar clústeres"
+  ],
+  "Les deux serveurs doivent être en ligne et accessibles pour voyager. Les restrictions du jeu, des cartes et des mods restent applicables. Les clusters entre plusieurs machines ne sont pas gérés ici.": [
+    "Both servers must be online and reachable to travel. Game, map and mod restrictions still apply. Clusters across multiple machines are not managed here.",
+    "Ambos servidores deben estar en línea y accesibles para viajar. Se siguen aplicando las restricciones del juego, mapas y mods. Aquí no se gestionan clústeres entre varios equipos."
+  ],
+  "Nom du cluster": [
+    "Cluster name",
+    "Nombre del clúster"
+  ],
+  "Serveurs membres": [
+    "Member servers",
+    "Servidores miembros"
+  ],
+  "Transferts autorisés": [
+    "Allowed transfers",
+    "Transferencias permitidas"
+  ],
+  "Objets": [
+    "Items",
+    "Objetos"
+  ],
+  "Dinos": [
+    "Dinos",
+    "Dinos"
+  ],
+  "Personnages": [
+    "Survivors",
+    "Supervivientes"
+  ],
+  "Autre cluster": [
+    "Other cluster",
+    "Otro clúster"
+  ],
+  "Retirer ce cluster": [
+    "Remove this cluster",
+    "Retirar este clúster"
+  ],
+  "Aucun cluster configuré.": [
+    "No clusters configured.",
+    "No hay clústeres configurados."
+  ],
+  "Retirer ce cluster ? Les transferts des anciens membres seront bloqués après enregistrement.": [
+    "Remove this cluster? Former members' transfers will be blocked after saving.",
+    "¿Retirar este clúster? Las transferencias de sus antiguos miembros se bloquearán al guardar."
+  ],
+  "Abandonner les modifications des clusters ?": [
+    "Discard cluster changes?",
+    "¿Descartar los cambios de clústeres?"
+  ],
+  "Stop forcé": [
+    "Force stop",
+    "Forzar cierre"
+  ],
+  "Arrêt en cours": [
+    "Stopping",
+    "Deteniendo"
+  ],
+  "La progression non sauvegardée sera perdue.": [
+    "Unsaved progress will be lost.",
+    "Se perderá el progreso sin guardar."
+  ],
+  "Connexion au panneau interrompue. Le résultat de l’action est inconnu : actualisez l’état avant de réessayer.": [
+    "Panel connection interrupted. The action's outcome is unknown: refresh the status before retrying.",
+    "Conexión con el panel interrumpida. Se desconoce el resultado: actualiza el estado antes de reintentarlo."
+  ],
+  "Demande d’arrêt acceptée. Suivez le résultat sur la carte du serveur.": [
+    "Stop request accepted. Follow the result on the server card.",
+    "Solicitud de cierre aceptada. Consulta el resultado en la tarjeta del servidor."
+  ],
+  "Sauvegarde puis arrêt propre en cours…": [
+    "Saving then shutting down gracefully…",
+    "Guardando y cerrando correctamente…"
+  ],
+  "Serveur arrêté proprement.": [
+    "Server shut down gracefully.",
+    "Servidor cerrado correctamente."
+  ],
+  "Arrêt forcé transmis à Windows ; confirmation en cours…": [
+    "Force stop sent to Windows; awaiting confirmation…",
+    "Cierre forzado enviado a Windows; esperando confirmación…"
+  ],
+  "Processus ARK arrêté de force. La progression non sauvegardée peut être perdue.": [
+    "ARK process stopped forcibly. Unsaved progress may be lost.",
+    "Proceso ARK cerrado a la fuerza. Puede haberse perdido el progreso sin guardar."
+  ],
+  "Clusters enregistrés. Les transferts et le regroupement seront actifs au prochain lancement des serveurs.": [
+    "Clusters saved. Transfers and grouping will take effect on the servers' next launch.",
+    "Clústeres guardados. Las transferencias y la agrupación se aplicarán en el próximo inicio de los servidores."
+  ],
+  "Accès distant au panneau": [
+    "Remote panel access",
+    "Acceso remoto al panel"
+  ],
+  "Activez l’accès via Tailscale pour administrer ce panneau depuis un autre PC du même réseau Tailscale. La clé donne tous les droits d’administration.": [
+    "Enable Tailscale access to manage this panel from another PC on the same Tailscale network. The key grants full administration rights.",
+    "Activa el acceso por Tailscale para administrar el panel desde otro PC de la misma red Tailscale. La clave concede todos los permisos de administración."
+  ],
+  "Activer l’accès Tailscale": [
+    "Enable Tailscale access",
+    "Activar acceso Tailscale"
+  ],
+  "Désactiver l’accès Tailscale": [
+    "Disable Tailscale access",
+    "Desactivar acceso Tailscale"
+  ],
+  "Actualiser l’accès distant": [
+    "Refresh remote access",
+    "Actualizar acceso remoto"
+  ],
+  "Copier le lien d’accès": [
+    "Copy access link",
+    "Copiar enlace de acceso"
+  ],
+  "Lien d’administration copié. Partagez-le uniquement avec les administrateurs.": [
+    "Administration link copied. Share it only with administrators.",
+    "Enlace de administración copiado. Compártelo solo con administradores."
+  ],
+  "Accès distant actif sur Tailscale. La clé du panneau reste obligatoire.": [
+    "Remote access enabled through Tailscale. The panel key is still required.",
+    "Acceso remoto activo por Tailscale. La clave del panel sigue siendo obligatoria."
+  ],
+  "Aucun accès distant Tailscale actif. Vérifiez Tailscale puis activez l’accès.": [
+    "No remote Tailscale access active. Check Tailscale, then enable access.",
+    "No hay acceso remoto Tailscale activo. Comprueba Tailscale y activa el acceso."
   ]
 }

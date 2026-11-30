@@ -9,10 +9,10 @@ if(!real){const cli=root+'/cli',bin=cli+'/versions/test/junie/junie.exe';fs.mkdi
 child=spawn(path.resolve('target/debug/ark-server-panel.exe'),['--serve'],{windowsHide:true,stdio:['ignore','pipe','pipe'],env});child.stdout.on('data',b=>process.stdout.write(b));child.stderr.on('data',b=>process.stderr.write(b));child.on('exit',c=>console.log('Panel exit',c));await until(async()=>{try{return(await fetch(base+'/health')).ok}catch{return false}});
 const p=(await api('saveProfile',{profile:{name:'PRIVATE NAME',directory:root+'-server',map:'TheIsland_WP',gamePort:19196,rconPort:29196,mods:''}})).profile;
 const ini=path.join(p.directory,'ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini');fs.mkdirSync(path.dirname(ini),{recursive:true});fs.writeFileSync(ini,'[ServerSettings]\nServerAdminPassword=fixture-secret\nTamingSpeedMultiplier=1\n');
-await api('junieConnect');let s;await until(async()=>{s=await api('junieStatus');return ['ready','login','error'].includes(s.connection.phase)},40000);
+const lang=process.argv.find(a=>a.startsWith('--lang='))?.slice(7)||'en';await api('setLanguage',{language:lang});await api('junieConnect');let s;await until(async()=>{s=await api('junieStatus');return ['ready','login','error'].includes(s.connection.phase)},40000);
 if(real){await pause(4000);s=await api('junieStatus');if(s.connection.phase!=='ready'){console.log('REAL JUNIE:',s.connection.phase,s.connection.message,'login link available:',Boolean(s.connection.login_url));return;}}
 else await until(async()=>(await api('junieStatus')).connection.phase==='ready');
-await api('junieSuggest',{id:p.id,goal:real?'Explain taming to a beginner. Suggest only TamingSpeedMultiplier=3. Do not search the web. Return the required JSON in English.':'Gentler taming'});
+await api('junieSuggest',{id:p.id,goal:real?'Explain taming to a beginner. Suggest only TamingSpeedMultiplier=3. Do not search the web. Return the required JSON in the selected context language.':'Gentler taming'});
 if(!real)assert.ok((await api('junieSuggest',{id:p.id,goal:'duplicate'},true)).error);
 await until(async()=>{s=await api('junieStatus');return ['complete','error'].includes(s.request.phase)},real?240000:12000);
 if(s.request.error)throw Error(s.request.error);assert.ok(s.request.proposal);const id=s.request.proposal.id;

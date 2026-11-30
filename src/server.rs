@@ -31,6 +31,7 @@ pub struct Core {
     health: HashMap<String, Value>,
 }
 pub struct App {
+    remote: RemoteAccess,
     junie: Arc<crate::junie::Bridge>,
     core: Mutex<Core>,
     data: PathBuf,
@@ -40,6 +41,12 @@ pub struct App {
     update_busy: AtomicBool,
     steam_busy: AtomicBool,
     metrics: crate::metrics::Metrics,
+}
+#[derive(Default)]
+struct RemoteAccess {
+    tasks: Mutex<Vec<tokio::task::JoinHandle<()>>>,
+    hosts: std::sync::RwLock<Vec<String>>,
+    enabled: AtomicBool,
 }
 type Shared = Arc<App>;
 fn failure(message: impl ToString) -> (StatusCode, Json<Value>) {
@@ -63,11 +70,23 @@ fn equal(a: &str, b: &str) -> bool {
         == 0
 }
 fn authorized(app: &App, headers: &HeaderMap) -> Result<(), String> {
-    if headers.get(header::HOST).and_then(|v| v.to_str().ok()) != Some(&app.host) {
+    let host = headers
+        .get(header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    if host != app.host
+        && !app
+            .remote
+            .hosts
+            .read()
+            .map_err(|e| e.to_string())?
+            .iter()
+            .any(|h| h == host)
+    {
         return Err("Adresse du panneau refusée.".into());
     }
     if let Some(origin) = headers.get(header::ORIGIN)
-        && origin.to_str().ok() != Some(&format!("http://{}", app.host))
+        && origin.to_str().ok() != Some(&format!("http://{host}"))
     {
         return Err("Origine de requête refusée.".into());
     }
@@ -102,6 +121,7 @@ async fn api(State(app): State<Shared>, headers: HeaderMap, Json(input): Json<Va
 }
 pub fn router(app: Shared) -> Router {
     Router::new()
+        .route("/clusters.js",get(||async{secure(include_str!("../web/clusters.js"),Some("application/javascript; charset=utf-8"))}))
         .route("/junie.js",get(||async{secure(include_str!("../web/junie.js"),Some("application/javascript; charset=utf-8"))}))
         .route("/i18n.js",get(||async{secure(format!("window.ARK_TRANSLATIONS={};\n{}",include_str!("../web/translations.json"),include_str!("../web/i18n.js")),Some("application/javascript; charset=utf-8"))}))
         .route("/tailscale-qr.svg",get(||async{secure(crate::tailscale::download_qr(),Some("image/svg+xml; charset=utf-8"))}))
@@ -152,6 +172,7 @@ pub async fn serve() -> Result<(), String> {
     }
     let settings: Settings = model::load(&data.join("settings.json"))?;
     let app = Arc::new(App {
+        remote: RemoteAccess::default(),
         junie: Arc::new(crate::junie::Bridge::new()),
         core: Mutex::new(Core {
             settings,
@@ -174,6 +195,12 @@ pub async fn serve() -> Result<(), String> {
         metrics: crate::metrics::start(data),
     });
     app.junie.resume(app.data.clone());
+    let network: Value = model::load(&app.data.join("network.json"))?;
+    if network["tailscale"] == true
+        && let Err(e) = configure_remote(app.clone(), true).await
+    {
+        eprintln!("Accès Tailscale : {e}");
+    }
     let background = app.clone();
     let health_app = app.clone();
     tokio::spawn(async move {
@@ -263,6 +290,20 @@ fn idle(core: &mut Core, p: &Profile) -> Result<(), String> {
 }
 async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
     let action = field(&input, "action")?;
+    if action == "remoteStatus" {
+        return Ok(remote_status(&app));
+    }
+    if action == "setRemoteAccess" {
+        let enabled = input["enabled"]
+            .as_bool()
+            .ok_or("Choisir activer ou désactiver l’accès distant.")?;
+        configure_remote(app.clone(), enabled).await?;
+        model::save(
+            &app.data.join("network.json"),
+            &json!({"tailscale":enabled}),
+        )?;
+        return Ok(remote_status(&app));
+    }
     match action {
         "junieStatus" => return Ok(app.junie.status().await),
         "junieConnect" => return app.junie.connect(&app.data).await,
@@ -598,6 +639,15 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
             } else {
                 let old = profile(&core, &p.id)?;
                 idle(&mut core, &old)?;
+                if old.directory != p.directory
+                    && crate::cluster::load(&app.data)?
+                        .iter()
+                        .any(|g| g.members.contains(&p.id))
+                {
+                    return Err(
+                        "Retirez le serveur de son cluster avant de changer son dossier.".into(),
+                    );
+                }
             }
             model::validate_profile(&p, &core.settings.profiles, &app.data)?;
             let mut next = core.settings.clone();
@@ -609,8 +659,89 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
                 json!({"message":"Profil enregistré. Aucun fichier de serveur existant n’a été modifié.","profile":p}),
             );
         }
+        if action == "clusters" {
+            return crate::cluster::view(&app.data);
+        }
+        if action == "saveClusters" {
+            let next: Vec<crate::cluster::Cluster> =
+                serde_json::from_value(input["clusters"].clone())
+                    .map_err(|_| "Configuration de clusters invalide.")?;
+            let old = crate::cluster::load(&app.data)?;
+            crate::cluster::validate(&next, &core.settings.profiles)?;
+            let affected: std::collections::HashSet<_> = old
+                .iter()
+                .chain(next.iter())
+                .flat_map(|g| g.members.iter().cloned())
+                .collect();
+            for id in affected {
+                let p = profile(&core, &id)?;
+                idle(&mut core, &p)?;
+            }
+            crate::cluster::save(
+                &app.data,
+                &core.settings.profiles,
+                &old,
+                &next,
+                field(&input, "revision")?,
+            )?;
+            return Ok(
+                json!({"message":"Clusters enregistrés. Les transferts et le regroupement seront actifs au prochain lancement des serveurs.","state":crate::cluster::view(&app.data)?}),
+            );
+        }
         let id = field(&input, "id")?;
         let p = profile(&core, id)?;
+        if action == "stop" || action == "forceStop" {
+            core.manager.discover(&p);
+            let operation = core.operations.get(id).cloned();
+            if core.manager.busy(id)
+                || operation.is_some_and(|op| {
+                    op["running"] == true && !(action == "forceStop" && op["kind"] == "stop")
+                })
+            {
+                return Err("Une opération est en cours sur ce profil.".into());
+            }
+            if !core.manager.running(id) {
+                return Err("Ce serveur est déjà arrêté.".into());
+            }
+            let identity = core
+                .manager
+                .identities
+                .get(id)
+                .cloned()
+                .ok_or("Identité du processus ARK indisponible.")?;
+            let password = if action == "stop" {
+                Some(model::admin_password(&p).map_err(|e| {
+                    format!("Arrêt propre impossible : {e} Aucun arrêt forcé automatique.")
+                })?)
+            } else {
+                None
+            };
+            if action == "forceStop" {
+                if input["confirm"] != true {
+                    return Err(
+                        "Confirmez l’arrêt forcé : la progression non sauvegardée sera perdue."
+                            .into(),
+                    );
+                }
+                core.manager.force_stop(&p)?;
+            }
+            let token = uuid::Uuid::new_v4().to_string();
+            core.operations.insert(id.into(),json!({"running":true,"kind":action,"token":token,"message":if action=="stop"{"Sauvegarde puis arrêt propre en cours…"}else{"Arrêt forcé transmis à Windows ; confirmation en cours…"}}));
+            drop(core);
+            let app2 = app.clone();
+            let forced = action == "forceStop";
+            tokio::spawn(async move {
+                let result =
+                    stop_server(&app2, &p, &identity, &token, password.as_deref(), forced).await;
+                let mut c = app2.core.lock().await;
+                if c.operations.get(&p.id).is_some_and(|v| v["token"] == token) {
+                    c.operations.insert(p.id.clone(),json!({"running":false,"kind":if forced{"forceStop"}else{"stop"},"success":result.is_ok(),"message":result.unwrap_or_else(|e|e)}));
+                }
+            });
+            return Ok(
+                json!({"message":"Demande d’arrêt acceptée. Suivez le résultat sur la carte du serveur."}),
+            );
+        }
         if action == "connectionInfo" || action == "setConnection" {
             let mut connections = crate::connections::load(&app.data)?;
             let candidates = crate::connections::candidates();
@@ -763,7 +894,7 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
                 json!({"message":"Vérification du dernier build public Steam ASA. Les fichiers du serveur ne seront pas mis à jour."}),
             );
         }
-        if action == "rcon" || action == "stop" {
+        if action == "rcon" {
             core.manager.discover(&p);
             if core.manager.busy(id)
                 || core
@@ -774,18 +905,11 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
                 return Err("Une opération est en cours sur ce profil.".into());
             }
             let password = model::admin_password(&p)?;
-            let text = if action == "stop" {
-                "DoExit"
-            } else {
-                field(&input, "command")?
-            };
+            let text = field(&input, "command")?;
             if text.is_empty() || text.len() > 4096 || text.contains('\0') {
                 return Err("Commande RCON invalide.".into());
             }
-            // Keep the operation lock while sending shutdown to prevent a concurrent file operation.
-            if action == "stop" {
-                crate::rcon::command(p.rcon_port, &password, "SaveWorld").await?;
-            }
+            drop(core);
             let output = crate::rcon::command(p.rcon_port, &password, text).await?;
             return Ok(json!({"message":output}));
         }
@@ -794,6 +918,14 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
         }
         match action {
             "deleteProfile" => {
+                if crate::cluster::load(&app.data)?
+                    .iter()
+                    .any(|g| g.members.contains(&p.id))
+                {
+                    return Err(
+                        "Retirez ce serveur de son cluster avant de supprimer son profil.".into(),
+                    );
+                }
                 let mut next = core.settings.clone();
                 next.profiles.retain(|o| o.id != id);
                 model::save(&app.data.join("settings.json"), &next)?;
@@ -958,6 +1090,145 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
         }
     }
 }
+fn remote_status(app: &App) -> Value {
+    let mut hosts = app
+        .remote
+        .hosts
+        .read()
+        .map(|h| h.clone())
+        .unwrap_or_default();
+    let primary_remote = app
+        .host
+        .split(':')
+        .next()
+        .and_then(|h| h.parse::<std::net::Ipv4Addr>().ok())
+        .is_some_and(|ip| !ip.is_loopback());
+    if primary_remote && !hosts.contains(&app.host) {
+        hosts.push(app.host.clone());
+    }
+    json!({"enabled":primary_remote||app.remote.enabled.load(Ordering::SeqCst),"urls":hosts.iter().map(|h|format!("http://{h}")).collect::<Vec<_>>(),"message":if hosts.is_empty(){"Aucun accès distant Tailscale actif. Vérifiez Tailscale puis activez l’accès."}else{"Accès distant actif sur Tailscale. La clé du panneau reste obligatoire."}})
+}
+async fn configure_remote(app: Shared, enabled: bool) -> Result<(), String> {
+    if !enabled
+        && app
+            .host
+            .split(':')
+            .next()
+            .and_then(|h| h.parse::<std::net::Ipv4Addr>().ok())
+            .is_some_and(|ip| !ip.is_loopback())
+    {
+        return Err("L’écoute principale est distante via ARK_PANEL_BIND. Relancez avec 127.0.0.1 pour la désactiver.".into());
+    }
+    let mut tasks = app.remote.tasks.lock().await;
+    let port = app
+        .host
+        .rsplit_once(':')
+        .and_then(|(_, p)| p.parse::<u16>().ok())
+        .ok_or("Port du panneau invalide.")?;
+    let mut listeners = vec![];
+    let mut hosts = vec![];
+    if enabled {
+        for candidate in crate::connections::candidates()
+            .into_iter()
+            .filter(|a| a["rank"] == 0)
+        {
+            let Some(host) = candidate["host"].as_str() else {
+                continue;
+            };
+            let address: std::net::Ipv4Addr =
+                host.parse().map_err(|_| "Adresse Tailscale invalide.")?;
+            let authority = format!("{address}:{port}");
+            if hosts.contains(&authority) {
+                continue;
+            }
+            if authority != app.host
+                && !app
+                    .remote
+                    .hosts
+                    .read()
+                    .map_err(|e| e.to_string())?
+                    .contains(&authority)
+            {
+                let listener = tokio::net::TcpListener::bind((address, port))
+                    .await
+                    .map_err(|e| format!("Accès Tailscale impossible : {e}"))?;
+                listeners.push(listener);
+            }
+            hosts.push(authority);
+        }
+        if hosts.is_empty() {
+            return Err("Aucune IPv4 Tailscale active. Connectez Tailscale puis réessayez.".into());
+        }
+    }
+    // Keep unchanged listeners on a repeated enable, avoiding a gap for clients.
+    if !enabled {
+        for task in tasks.drain(..) {
+            task.abort();
+        }
+    }
+    *app.remote.hosts.write().map_err(|e| e.to_string())? = hosts;
+    app.remote.enabled.store(enabled, Ordering::SeqCst);
+    for listener in listeners {
+        let service = router(app.clone());
+        tasks.push(tokio::spawn(async move {
+            let _ = axum::serve(listener, service).await;
+        }));
+    }
+    Ok(())
+}
+async fn stop_server(
+    app: &Shared,
+    p: &Profile,
+    identity: &crate::manager::Identity,
+    token: &str,
+    password: Option<&str>,
+    forced: bool,
+) -> Result<String, String> {
+    if let Some(password) = password {
+        crate::rcon::command(p.rcon_port,password,"SaveWorld").await.map_err(|e|format!("Sauvegarde RCON non confirmée : {e} Serveur conservé actif ; vérifiez RCON ou utilisez l’arrêt forcé en dernier recours."))?;
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+        {
+            let mut c = app.core.lock().await;
+            if c.operations.get(&p.id).is_none_or(|v| v["token"] != token) {
+                return Err("Demande remplacée.".into());
+            }
+            if !c.manager.running(&p.id) {
+                return Ok("Serveur arrêté.".into());
+            }
+            if c.manager
+                .identities
+                .get(&p.id)
+                .is_none_or(|i| i.pid != identity.pid || i.start != identity.start)
+            {
+                return Err("Le processus a changé. Arrêt annulé.".into());
+            }
+        }
+        crate::rcon::exit(p.rcon_port, password).await?;
+    }
+    for _ in 0..150 {
+        {
+            let mut c = app.core.lock().await;
+            if c.operations.get(&p.id).is_none_or(|v| v["token"] != token) {
+                return Err("Demande remplacée.".into());
+            }
+            let running = c.manager.running(&p.id);
+            if !running {
+                return Ok(if forced{"Processus ARK arrêté de force. La progression non sauvegardée peut être perdue."}else{"Serveur arrêté proprement."}.into());
+            }
+            if c.manager
+                .identities
+                .get(&p.id)
+                .is_none_or(|i| i.pid != identity.pid || i.start != identity.start)
+            {
+                return Err(
+                    "Un autre processus ARK est actif. Aucun arrêt supplémentaire envoyé.".into(),
+                );
+            }
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+    }
+    Err("Le processus ne s’est pas arrêté dans les 5 minutes. Aucun arrêt forcé automatique ; consultez les journaux ou utilisez Stop forcé.".into())
+}
 async fn assess_health(app: &Shared, p: &Profile, running: bool, pid: u32, started: u64) -> Value {
     let probe = if running {
         match model::admin_password(p) {
@@ -1072,7 +1343,7 @@ async fn maintenance(
             tokio::time::sleep(std::time::Duration::from_secs(60)).await;
         }
         crate::rcon::command(p.rcon_port, &password, "SaveWorld").await?;
-        crate::rcon::command(p.rcon_port, &password, "DoExit").await?;
+        crate::rcon::exit(p.rcon_port, &password).await?;
         let mut stopped = false;
         for _ in 0..150 {
             if !app.core.lock().await.manager.running(&p.id) {
@@ -1247,6 +1518,7 @@ mod http_tests {
             update_busy: AtomicBool::new(false),
             steam_busy: AtomicBool::new(false),
             metrics: crate::metrics::empty(),
+            remote: RemoteAccess::default(),
             junie: Arc::new(crate::junie::Bridge::new()),
         });
         (app, p, root)
@@ -1350,6 +1622,7 @@ mod http_tests {
             update_busy: AtomicBool::new(false),
             steam_busy: AtomicBool::new(false),
             metrics: crate::metrics::empty(),
+            remote: RemoteAccess::default(),
             junie: Arc::new(crate::junie::Bridge::new()),
         });
         let service =

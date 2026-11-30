@@ -195,12 +195,14 @@ impl Manager {
             );
         }
         check_launch_memory(&p.map)?;
+        let cluster_args = crate::cluster::launch_args(&self.data, p)?;
         let log = self.log_file(&p.id)?;
         let mut cmd = Command::new(&exe);
         cmd.current_dir(exe.parent().unwrap())
             .arg(format!("{}?listen?SessionName={}", p.map, p.name))
             .arg(format!("-Port={}", p.game_port))
             .arg(format!("-RCONPort={}", p.rcon_port))
+            .args(cluster_args)
             .args([
                 "-stdout",
                 "-FullStdOutLogOutput",
@@ -234,6 +236,18 @@ impl Manager {
         self.guard_windows(&p.id, pid, start);
         self.children.insert(p.id.clone(), child);
         self.persist()
+    }
+    pub fn force_stop(&mut self, p: &Profile) -> Result<(), String> {
+        self.discover(p);
+        if !self.running(&p.id) {
+            return Err("Ce serveur est déjà arrêté.".into());
+        }
+        let identity = self
+            .identities
+            .get(&p.id)
+            .ok_or("Identité du processus introuvable.")?;
+        terminate_verified(identity)?;
+        Ok(())
     }
     fn log_file(&self, id: &str) -> Result<fs::File, String> {
         fs::create_dir_all(self.data.join("logs")).map_err(|e| e.to_string())?;
@@ -354,6 +368,61 @@ impl Manager {
         ids.iter().any(|id| self.busy(id))
     }
 }
+// Hold a Windows process handle across identity checks and termination so a
+// recycled PID can never target another process between the check and kill.
+#[cfg(windows)]
+fn terminate_verified(identity: &Identity) -> Result<(), String> {
+    use windows_sys::Win32::{
+        Foundation::{CloseHandle, FILETIME},
+        System::Threading::*,
+    };
+    unsafe {
+        let handle = OpenProcess(
+            PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE,
+            0,
+            identity.pid,
+        );
+        if handle.is_null() {
+            return Err(format!(
+                "Impossible d’ouvrir le processus ARK : {}",
+                std::io::Error::last_os_error()
+            ));
+        }
+        let result = (|| {
+            let mut creation: FILETIME = std::mem::zeroed();
+            let mut exit = creation;
+            let mut kernel = creation;
+            let mut user = creation;
+            let mut path = vec![0u16; 32768];
+            let mut size = path.len() as u32;
+            if GetProcessTimes(handle, &mut creation, &mut exit, &mut kernel, &mut user) == 0
+                || QueryFullProcessImageNameW(handle, 0, path.as_mut_ptr(), &mut size) == 0
+            {
+                return Err("Impossible de vérifier l’identité du processus ARK.".into());
+            }
+            let start = (((creation.dwHighDateTime as u64) << 32) | creation.dwLowDateTime as u64)
+                / 10_000_000
+                - 11_644_473_600;
+            let exe = PathBuf::from(String::from_utf16_lossy(&path[..size as usize]));
+            if start != identity.start || normalized_executable(&exe) != identity.executable {
+                return Err("Identité du processus modifiée : arrêt forcé refusé.".into());
+            }
+            if TerminateProcess(handle, 1) == 0 {
+                return Err(format!(
+                    "Arrêt forcé refusé par Windows : {}",
+                    std::io::Error::last_os_error()
+                ));
+            }
+            Ok(())
+        })();
+        CloseHandle(handle);
+        result
+    }
+}
+#[cfg(not(windows))]
+fn terminate_verified(_: &Identity) -> Result<(), String> {
+    Err("Arrêt forcé disponible sous Windows.".into())
+}
 // Available page file means remaining system commit on Windows, including RAM.
 // ARK can require considerably more during map loading: this is a minimum guard,
 // not a promise that every map/mod combination will fit.
@@ -388,6 +457,16 @@ fn validate_launch_memory(available: u64, map: &str) -> Result<(), String> {
 }
 #[cfg(test)]
 mod memory_tests {
+    #[cfg(windows)]
+    #[test]
+    fn force_stop_refuses_a_mismatched_process_identity() {
+        let identity = super::Identity {
+            pid: std::process::id(),
+            start: u64::MAX,
+            executable: super::normalized_executable(&std::env::current_exe().unwrap()),
+        };
+        assert!(super::terminate_verified(&identity).is_err());
+    }
     #[test]
     fn lost_colony_reserves_its_observed_loading_peak() {
         assert!(super::validate_launch_memory(14 * 1024 * 1024 * 1024, "LostColony_WP").is_err());
