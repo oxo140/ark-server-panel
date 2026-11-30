@@ -1,5 +1,21 @@
 # ARK Server Panel
 
+### Version 2.4.0 — Paramètres ARK, autosauvegarde et administration RCON
+
+**Stockage & corbeille** présente les tailles mesurées des serveurs, de leurs sauvegardes et de leurs outils propres au panneau, ainsi que l’espace libre des volumes. Le calcul se lance en arrière-plan, à la demande. Les cartes des serveurs affichent ensuite cette taille. **Mettre à la corbeille** retire le profil de la liste sans déplacer ni supprimer son dossier. Ce dossier reste réservé jusqu’à restauration ou vidage. **Restaurer le serveur** rétablit le profil si ses ports et son dossier sont disponibles.
+
+**Vider la corbeille définitivement** demande confirmation avec les noms et dossiers concernés. Il supprime uniquement ces dossiers de jeu et leurs données associées au panneau (sauvegardes, instance SteamCMD, journaux et fichiers par profil). Les données partagées du cluster sont conservées. Les serveurs en cours d’exécution, les dossiers recouvrant un profil actif, les dossiers remplacés depuis la mise à la corbeille et les liens/jonctions sont refusés. Une suppression interrompue reste signalée et peut être relancée ; elle n’est pas présentée comme une restauration sûre. Aucun arrêt forcé n’est envoyé pour vider la corbeille.
+
+Le bilan indique la taille des fichiers supprimés et l’espace libre réel avant/après sur chaque volume. La taille logique des fichiers et la variation d’espace libre peuvent différer (compression, fichiers partagés, autres activités du disque). Les tests de suppression portent exclusivement sur des dossiers fictifs temporaires : `node tests/trash-integration.cjs`.
+
+**Paramètres ARK** remplace « Un ARK à votre rythme ». Les modifications des curseurs, valeurs et cases des réglages guidés sont enregistrées automatiquement après une courte pause. Le panneau affiche l’état de l’enregistrement ; **Enregistrer maintenant** permet de le déclencher immédiatement. Les valeurs invalides ne sont pas envoyées et les modifications réalisées pendant une sauvegarde sont traitées ensuite.
+
+Lorsque le serveur ou une opération utilise ses fichiers, les valeurs guidées sont conservées dans `tuning-pending-<profil>.json`, hors des INI. Elles survivent à la fermeture de la page et au redémarrage du panneau. Rust les applique automatiquement lorsque le serveur est arrêté et libre, ou avant son prochain lancement. Si les INI ou le profil ont changé entre-temps, le panneau refuse de les écraser et propose d’annuler les réglages en attente. Les copies de sécurité habituelles précèdent les écritures. L’éditeur texte INI conserve son enregistrement manuel ; les propositions Junie restent des brouillons tant que vous ne les enregistrez pas ou ne modifiez pas leurs curseurs.
+
+L’onglet **Administration / RCON**, sous le titre Paramètres ARK, permet d’activer RCON et de définir `ServerAdminPassword`. Le port reprend celui du profil. Le serveur doit être arrêté pour cette configuration ; elle prend effet au prochain lancement. Le mot de passe saisi est enregistré à la sortie du champ, puis effacé du formulaire. Un champ vide conserve le mot de passe actuel, qui n’est jamais affiché. Pour éviter les ambiguïtés INI/console, les nouveaux mots de passe ARK doivent contenir 8 à 128 caractères ASCII sans espace, guillemet, point-virgule, `#` ni antislash. Ce mot de passe du jeu reste distinct du compte de connexion au panneau, et exclu des réglages guidés, de leurs exports, de la file d’attente et du contexte Junie.
+
+Vérification isolée : `node tests/ark-autosave.cjs` couvre les changements pendant une requête, la file durable avec un faux serveur actif et son application après arrêt, puis le formulaire RCON sans fuite de mot de passe.
+
 ### Version 2.3.1 — Liste et gestion des clusters enregistrés
 
 L’onglet **Clusters** présente les clusters sauvegardés avec leurs membres, leur état et les autorisations de transfert. **Gérer ce cluster** ouvre un éditeur distinct ; **Enregistrer ce cluster** ferme l’éditeur et actualise la liste. **Annuler** abandonne le brouillon. Une erreur de sauvegarde conserve les modifications pour correction. **Retirer ce cluster** demande confirmation puis enregistre le retrait ; les fichiers de transfert sont conservés.

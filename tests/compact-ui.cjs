@@ -12,6 +12,9 @@ const calls = [];
 w.fetch = async (_url, options) => {
   const input = JSON.parse(options.body); calls.push(input);
   const data = input.action === 'serverStats' ? {running:true,ready:true,pid:123,memoryBytes:1024,uptimeSeconds:60,players:'No Players Connected',health:{state:'ready',rconReady:false,gamePortBound:true,advertised:true,message:'Serveur opérationnel localement'}}
+    : input.action === 'authStatus' ? {configured:true,language:'en'}
+    : input.action === 'status' ? w.fixtureSnapshot
+    : input.action === 'catalog' ? {maps:[]}
     : input.action === 'readTuning' ? {fields:[],presets:[],hashes:{}}
     : input.action === 'readSchedule' ? {backupEnabled:true,backupHours:2,restartEnabled:false,restartTime:'06:00',updateEnabled:true,updateTime:'05:00',warningMinutes:5,message:'Maintenance {minutes}',lastResult:'Test OK'}
     : {text:'Test logs',message:'Enregistré'};
@@ -24,7 +27,7 @@ async function settle() { for(let i=0;i<8;i++) await new Promise(r=>setImmediate
       {profile:{id:'one',name:'Alpha <script>',map:'TheIsland_WP',gamePort:7777,rconPort:27020},running:true,health:{state:'ready'}},
       {profile:{id:'two',name:'Bravo',map:'TheIsland_WP',gamePort:7787,rconPort:27030},running:false},
       {profile:{id:'three',name:'Charlie',map:'TheIsland_WP',gamePort:7797,rconPort:27040},running:false,job:{running:true},progress:{percent:20}},
-      {profile:{id:'four',name:'Delta',map:'TheIsland_WP',gamePort:7807,rconPort:27050},running:true,health:{state:'starting'}}]};render();`);
+      {profile:{id:'four',name:'Delta',map:'TheIsland_WP',gamePort:7807,rconPort:27050},running:true,health:{state:'starting'}}]};window.fixtureSnapshot=snapshot;render();`);
     assert.equal(d.querySelectorAll('#dashboard-servers .server-card').length,4);
     assert.equal(d.querySelectorAll('#running-servers .sidebar-server').length,2);
     assert.equal(d.querySelectorAll('#dashboard-servers .server-card script').length,0);

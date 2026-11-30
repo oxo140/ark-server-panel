@@ -214,31 +214,13 @@ pub fn ini_path(p: &Profile, name: &str) -> Result<PathBuf, String> {
         .join(name))
 }
 pub fn admin_password(p: &Profile) -> Result<String, String> {
-    let text = fs::read_to_string(ini_path(p, "GameUserSettings.ini")?).map_err(|_| {
-        "GameUserSettings.ini introuvable. Activer RCON et renseigner ServerAdminPassword."
-            .to_string()
-    })?;
-    let mut section = false;
-    let mut password = None;
-    let mut enabled = false;
-    for line in text.lines() {
-        let line = line.trim_start_matches('\u{feff}').trim();
-        if line.starts_with('[') {
-            section = line.eq_ignore_ascii_case("[ServerSettings]");
-        }
-        if section && let Some((key, value)) = line.split_once('=') {
-            if key.trim().eq_ignore_ascii_case("ServerAdminPassword") {
-                password = Some(value.trim().to_string());
-            }
-            if key.trim().eq_ignore_ascii_case("RCONEnabled") {
-                enabled = value.trim().eq_ignore_ascii_case("true");
-            }
-        }
-    }
+    let (_, text) = crate::config::read_file(p, "GameUserSettings.ini")?;
+    let enabled = crate::config::read_value(&text, "ServerSettings", "RCONEnabled")
+        .is_some_and(|v| v.eq_ignore_ascii_case("true") || v == "1");
     if !enabled {
         return Err("Activer RCONEnabled=True dans [ServerSettings].".into());
     }
-    password
-        .filter(|s| !s.is_empty())
+    crate::config::read_value(&text, "ServerSettings", "ServerAdminPassword")
+        .filter(|p| !p.is_empty())
         .ok_or("ServerAdminPassword est vide.".into())
 }

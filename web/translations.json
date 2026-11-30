@@ -2818,5 +2818,325 @@
   "Renseignez un nom et sélectionnez au moins un serveur.": [
     "Enter a name and select at least one server.",
     "Introduce un nombre y selecciona al menos un servidor."
+  ],
+  "Paramètres ARK": [
+    "ARK settings",
+    "Ajustes de ARK"
+  ],
+  "Réglages du jeu": [
+    "Game settings",
+    "Ajustes del juego"
+  ],
+  "Administration / RCON": [
+    "Administration / RCON",
+    "Administración / RCON"
+  ],
+  "Les changements des curseurs et cases sont enregistrés automatiquement. Si le serveur tourne, ils seront appliqués après son arrêt.": [
+    "Slider and checkbox changes are saved automatically. If the server is running, they will be applied after it stops.",
+    "Los cambios de controles y casillas se guardan automáticamente. Si el servidor está activo, se aplicarán cuando se detenga."
+  ],
+  "Enregistrer maintenant": [
+    "Save now",
+    "Guardar ahora"
+  ],
+  "Annuler les réglages en attente": [
+    "Discard pending settings",
+    "Descartar ajustes pendientes"
+  ],
+  "Administration du serveur ARK": [
+    "ARK server administration",
+    "Administración del servidor ARK"
+  ],
+  "Ce mot de passe sert aux commandes administrateur du jeu et à l’arrêt propre par RCON. Il est différent du mot de passe de connexion au panneau.": [
+    "This password is used for in-game administrator commands and graceful shutdown through RCON. It is separate from the panel sign-in password.",
+    "Esta contraseña sirve para los comandos de administrador del juego y el cierre correcto por RCON. Es distinta de la contraseña de acceso al panel."
+  ],
+  "Activer RCON pour gérer et arrêter proprement le serveur": [
+    "Enable RCON to manage and gracefully stop the server",
+    "Activar RCON para gestionar y detener correctamente el servidor"
+  ],
+  "Port RCON du profil": [
+    "Profile RCON port",
+    "Puerto RCON del perfil"
+  ],
+  "Pour changer ce port, modifiez le profil du serveur.": [
+    "To change this port, edit the server profile.",
+    "Para cambiar este puerto, modifica el perfil del servidor."
+  ],
+  "Mot de passe administrateur ARK": [
+    "ARK administrator password",
+    "Contraseña de administrador ARK"
+  ],
+  "Laisser vide pour conserver le mot de passe actuel": [
+    "Leave blank to keep the current password",
+    "Déjalo vacío para conservar la contraseña actual"
+  ],
+  "Enregistrement automatique à la sortie du champ. Le mot de passe actuel n’est jamais affiché ni transmis à Junie.": [
+    "Saves automatically when you leave the field. The current password is never displayed or sent to Junie.",
+    "Se guarda automáticamente al salir del campo. La contraseña actual nunca se muestra ni se envía a Junie."
+  ],
+  "Arrêtez le serveur avant de configurer son administration. Ces paramètres seront pris en compte au prochain lancement.": [
+    "Stop the server before configuring its administration. These settings take effect on its next launch.",
+    "Detén el servidor antes de configurar su administración. Estos ajustes se aplicarán en el próximo inicio."
+  ],
+  "Recharger l’administration": [
+    "Reload administration settings",
+    "Recargar ajustes de administración"
+  ],
+  "Enregistrement automatique…": [
+    "Saving automatically…",
+    "Guardando automáticamente…"
+  ],
+  "Modifications en attente d’enregistrement automatique…": [
+    "Changes waiting for automatic saving…",
+    "Cambios pendientes de guardado automático…"
+  ],
+  "Tous les réglages sont enregistrés.": [
+    "All settings are saved.",
+    "Todos los ajustes están guardados."
+  ],
+  "Enregistré dans le panneau. Application automatique après l’arrêt du serveur.": [
+    "Saved in the panel. Applies automatically after the server stops.",
+    "Guardado en el panel. Se aplicará automáticamente cuando el servidor se detenga."
+  ],
+  "Proposition Junie en brouillon. Vérifiez puis enregistrez.": [
+    "Junie proposal is a draft. Review it, then save.",
+    "La propuesta de Junie es un borrador. Revísala y guárdala."
+  ],
+  "Réglages enregistrés automatiquement.": [
+    "Settings saved automatically.",
+    "Ajustes guardados automáticamente."
+  ],
+  "Réglages déjà enregistrés.": [
+    "Settings already saved.",
+    "Los ajustes ya están guardados."
+  ],
+  "Réglages enregistrés en attente. Application automatique dès que le serveur est arrêté.": [
+    "Pending settings saved. Applies automatically once the server is stopped.",
+    "Ajustes pendientes guardados. Se aplicarán automáticamente cuando el servidor esté detenido."
+  ],
+  "Complétez les valeurs valides avant l’enregistrement automatique.": [
+    "Enter valid values before automatic saving.",
+    "Introduce valores válidos antes del guardado automático."
+  ],
+  "Enregistrement en cours. Patientez avant de changer de serveur.": [
+    "Saving. Wait before switching servers.",
+    "Guardando. Espera antes de cambiar de servidor."
+  ],
+  "Enregistrement en cours. Patientez avant de fermer.": [
+    "Saving. Wait before closing.",
+    "Guardando. Espera antes de cerrar."
+  ],
+  "Un mot de passe administrateur est déjà enregistré.": [
+    "An administrator password is already saved.",
+    "Ya hay una contraseña de administrador guardada."
+  ],
+  "Aucun mot de passe administrateur configuré.": [
+    "No administrator password configured.",
+    "No hay contraseña de administrador configurada."
+  ],
+  "Le mot de passe ARK doit contenir au moins 8 caractères.": [
+    "The ARK password must contain at least 8 characters.",
+    "La contraseña ARK debe tener al menos 8 caracteres."
+  ],
+  "Enregistrement de l’administration…": [
+    "Saving administration settings…",
+    "Guardando ajustes de administración…"
+  ],
+  "Administration ARK enregistrée. RCON sera appliqué au prochain lancement du serveur.": [
+    "ARK administration saved. RCON will take effect on the server's next launch.",
+    "Administración ARK guardada. RCON se aplicará en el próximo inicio del servidor."
+  ],
+  "Abandonner le mot de passe non enregistré ?": [
+    "Discard the unsaved password?",
+    "¿Descartar la contraseña sin guardar?"
+  ],
+  "Annuler les réglages enregistrés en attente et relire les INI ?": [
+    "Discard saved pending settings and reload the INI files?",
+    "¿Descartar los ajustes pendientes guardados y recargar los INI?"
+  ],
+  "Renseignez un mot de passe administrateur pour activer RCON.": [
+    "Enter an administrator password to enable RCON.",
+    "Introduce una contraseña de administrador para activar RCON."
+  ],
+  "Les paramètres RCON ont changé. Rechargez cet onglet.": [
+    "RCON settings changed. Reload this tab.",
+    "Los ajustes RCON han cambiado. Recarga esta pestaña."
+  ],
+  "Les réglages ont changé ailleurs. Rechargez avant de continuer.": [
+    "Settings changed elsewhere. Reload before continuing.",
+    "Los ajustes han cambiado en otro lugar. Recarga antes de continuar."
+  ],
+  "Les fichiers INI ont changé depuis la mise en attente. Aucun fichier écrasé : annulez les réglages en attente puis rechargez.": [
+    "INI files changed since these settings were queued. No file was overwritten: discard pending settings, then reload.",
+    "Los INI cambiaron desde que se guardaron los ajustes pendientes. No se sobrescribió ningún archivo: descarta los ajustes pendientes y recarga."
+  ],
+  "Le profil a changé depuis la mise en attente. Annulez les réglages en attente puis rechargez.": [
+    "The profile changed since these settings were queued. Discard pending settings, then reload.",
+    "El perfil cambió desde que se guardaron los ajustes pendientes. Descártalos y recarga."
+  ],
+  "Vitesse joueur et volants activée. Enregistrement automatique en cours.": [
+    "Player and flyer speed enabled. Saving automatically.",
+    "Velocidad de jugador y voladores activada. Guardando automáticamente."
+  ],
+  "Stockage & corbeille": [
+    "Storage & recycle bin",
+    "Almacenamiento y papelera"
+  ],
+  "VOTRE ESPACE DISQUE": [
+    "YOUR DISK SPACE",
+    "TU ESPACIO EN DISCO"
+  ],
+  "Visualisez la taille des serveurs et récupérez de l’espace en vidant la corbeille.": [
+    "See server sizes and reclaim space by emptying the recycle bin.",
+    "Consulta el tamaño de los servidores y recupera espacio vaciando la papelera."
+  ],
+  "Actualiser les tailles": [
+    "Refresh sizes",
+    "Actualizar tamaños"
+  ],
+  "Serveurs dans le panneau": [
+    "Servers in the panel",
+    "Servidores del panel"
+  ],
+  "Taille des fichiers mesurés": [
+    "Measured file size",
+    "Tamaño de archivos medidos"
+  ],
+  "Dans la corbeille": [
+    "In the recycle bin",
+    "En la papelera"
+  ],
+  "Conservés jusqu’au vidage": [
+    "Kept until emptied",
+    "Conservados hasta vaciarla"
+  ],
+  "Dernier vidage": [
+    "Last emptying",
+    "Último vaciado"
+  ],
+  "Fichiers supprimés": [
+    "Deleted files",
+    "Archivos eliminados"
+  ],
+  "Les tailles incluent le dossier du serveur, ses sauvegardes et ses outils propres au panneau. Elles sont mesurées à la demande ; un serveur actif peut continuer à écrire.": [
+    "Sizes include the server folder, its backups and its panel-managed tools. They are measured on demand; a running server can keep writing.",
+    "Los tamaños incluyen la carpeta del servidor, sus copias de seguridad y sus herramientas del panel. Se miden a petición; un servidor activo puede seguir escribiendo."
+  ],
+  "Mes serveurs sur disque": [
+    "My servers on disk",
+    "Mis servidores en disco"
+  ],
+  "Corbeille": [
+    "Recycle bin",
+    "Papelera"
+  ],
+  "Vider la corbeille définitivement": [
+    "Permanently empty recycle bin",
+    "Vaciar la papelera definitivamente"
+  ],
+  "Mettre un serveur à la corbeille conserve ses fichiers sur leur disque d’origine. Vider la corbeille supprime définitivement son dossier, ses sauvegardes et ses outils associés.": [
+    "Moving a server to the recycle bin keeps its files on their original disk. Emptying it permanently deletes its folder, backups and associated tools.",
+    "Enviar un servidor a la papelera conserva sus archivos en el disco original. Vaciarla elimina definitivamente su carpeta, copias de seguridad y herramientas asociadas."
+  ],
+  "Espace libéré après le vidage": [
+    "Space freed after emptying",
+    "Espacio liberado tras vaciar"
+  ],
+  "La variation d’espace libre est mesurée sur les disques. Les autres activités de la machine peuvent faire varier ce résultat.": [
+    "Free-space changes are measured on the disks. Other activity on the machine can affect the result.",
+    "La variación del espacio libre se mide en los discos. Otras actividades del equipo pueden afectar al resultado."
+  ],
+  "À mesurer": [
+    "Not measured yet",
+    "Pendiente de medir"
+  ],
+  "Mesure indisponible": [
+    "Measurement unavailable",
+    "Medición no disponible"
+  ],
+  "Gérer le serveur": [
+    "Manage server",
+    "Gestionar servidor"
+  ],
+  "Mettre à la corbeille": [
+    "Move to recycle bin",
+    "Enviar a la papelera"
+  ],
+  "Fichiers du serveur": [
+    "Server files",
+    "Archivos del servidor"
+  ],
+  "Aucun serveur actif dans le panneau.": [
+    "No active servers in the panel.",
+    "No hay servidores activos en el panel."
+  ],
+  "Suppression à reprendre": [
+    "Deletion needs retrying",
+    "Eliminación pendiente de reintento"
+  ],
+  "Restaurer le serveur": [
+    "Restore server",
+    "Restaurar servidor"
+  ],
+  "La corbeille est vide.": [
+    "The recycle bin is empty.",
+    "La papelera está vacía."
+  ],
+  "Les serveurs retirés du panneau apparaîtront ici.": [
+    "Servers removed from the panel will appear here.",
+    "Los servidores retirados del panel aparecerán aquí."
+  ],
+  "de fichiers supprimés définitivement": [
+    "of files permanently deleted",
+    "de archivos eliminados definitivamente"
+  ],
+  "Espace libre avant": [
+    "Free space before",
+    "Espacio libre antes"
+  ],
+  "Espace libre après": [
+    "Free space after",
+    "Espacio libre después"
+  ],
+  "observés": [
+    "observed",
+    "observados"
+  ],
+  "Calcul des tailles des serveurs…": [
+    "Calculating server sizes…",
+    "Calculando tamaños de servidores…"
+  ],
+  "Suppression définitive des fichiers…": [
+    "Permanently deleting files…",
+    "Eliminando archivos definitivamente…"
+  ],
+  "Tailles actualisées.": [
+    "Sizes refreshed.",
+    "Tamaños actualizados."
+  ],
+  "Serveur placé dans la corbeille. Ses fichiers restent sur disque jusqu’au vidage définitif.": [
+    "Server moved to the recycle bin. Its files remain on disk until permanent emptying.",
+    "Servidor enviado a la papelera. Sus archivos permanecen en disco hasta el vaciado definitivo."
+  ],
+  "Serveur restauré. Ses fichiers et ses réglages sont conservés.": [
+    "Server restored. Its files and settings are preserved.",
+    "Servidor restaurado. Se conservan sus archivos y ajustes."
+  ],
+  "Corbeille vidée. Les fichiers ont été supprimés définitivement.": [
+    "Recycle bin emptied. Files were permanently deleted.",
+    "Papelera vaciada. Los archivos se eliminaron definitivamente."
+  ],
+  "Attendez la fin de l’opération de stockage.": [
+    "Wait for the storage operation to finish.",
+    "Espera a que termine la operación de almacenamiento."
+  ],
+  "Ce dossier appartient à un serveur dans la corbeille. Restaurez-le ou videz la corbeille avant de le réutiliser.": [
+    "This folder belongs to a server in the recycle bin. Restore it or empty the bin before reusing it.",
+    "Esta carpeta pertenece a un servidor de la papelera. Restáuralo o vacía la papelera antes de reutilizarla."
+  ],
+  "Supprimer définitivement les dossiers de jeu et les sauvegardes de ces serveurs ? Cette action est irréversible.": [
+    "Permanently delete these servers' game folders and backups? This action cannot be undone.",
+    "¿Eliminar definitivamente las carpetas del juego y las copias de estos servidores? Esta acción es irreversible."
   ]
 }

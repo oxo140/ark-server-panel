@@ -23,6 +23,8 @@ use std::{
 use tokio::sync::{Mutex, Notify};
 
 pub struct Core {
+    trash: crate::trash::Store,
+    trash_operation: Value,
     settings: Settings,
     manager: Manager,
     operations: HashMap<String, Value>,
@@ -224,6 +226,7 @@ async fn api(
 }
 pub fn router(app: Shared) -> Router {
     Router::new()
+        .route("/trash.js",get(||async{secure(include_str!("../web/trash.js"),Some("application/javascript; charset=utf-8"))}))
         .route("/clusters.js",get(||async{secure(include_str!("../web/clusters.js"),Some("application/javascript; charset=utf-8"))}))
         .route("/junie.js",get(||async{secure(include_str!("../web/junie.js"),Some("application/javascript; charset=utf-8"))}))
         .route("/i18n.js",get(||async{secure(format!("window.ARK_TRANSLATIONS={};\n{}",include_str!("../web/translations.json"),include_str!("../web/i18n.js")),Some("application/javascript; charset=utf-8"))}))
@@ -289,6 +292,8 @@ pub async fn serve() -> Result<(), String> {
             },
             steam_install: Value::Null,
             health: HashMap::new(),
+            trash: crate::trash::Store::load(&data)?,
+            trash_operation: Value::Null,
         }),
         data: data.clone(),
         token,
@@ -314,6 +319,13 @@ pub async fn serve() -> Result<(), String> {
         }
     });
     let scheduled = app.clone();
+    let autosaved = app.clone();
+    tokio::spawn(async move {
+        loop {
+            apply_tuning_pending(&autosaved).await;
+            tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+        }
+    });
     tokio::spawn(async move {
         loop {
             if let Err(e) = schedule_tick(&scheduled).await {
@@ -425,7 +437,9 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
             return if action == "junieSuggest" {
                 app.junie.suggest(p, language, field(&input, "goal")?).await
             } else {
-                app.junie.draft(&p, field(&input, "proposalId")?).await
+                let mut result = app.junie.draft(&p, field(&input, "proposalId")?).await?;
+                result["tuning"] = crate::tuning_save::read(&app.data, &p)?;
+                Ok(result)
             };
         }
         _ => {}
@@ -701,7 +715,7 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
                     })
                     .cloned()
                     .unwrap_or(Value::Null);
-                rows.push(json!({"profile":p,"running":running,"resources":resources,"health":health,"job":job,"progress":progress,"connection":connection,"operation":operation,"serverVersion":version,"executablePresent":crate::manager::executable(&p).is_file()}));
+                rows.push(json!({"profile":p,"storage":core.trash.active_sizes.get(&p.id).filter(|s|s.directory==p.directory),"running":running,"resources":resources,"health":health,"job":job,"progress":progress,"connection":connection,"operation":operation,"serverVersion":version,"executablePresent":crate::manager::executable(&p).is_file()}));
             }
             return Ok(
                 json!({"version":updates::VERSION,"revision":updates::REVISION,"profiles":rows,"settings":{"repository":core.settings.repository,"branch":core.settings.branch,"steamcmd":core.settings.steamcmd,"language":core.settings.language},"updates":core.updates,"updateBusy":app.update_busy.load(Ordering::SeqCst),"steamInstalling":app.steam_busy.load(Ordering::SeqCst),"dataDirectory":app.data,"lastUpdate":model::load::<Value>(&app.data.join("last-update.json")).unwrap_or(Value::Null)}),
@@ -757,6 +771,7 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
                 }
             }
             model::validate_profile(&p, &core.settings.profiles, &app.data)?;
+            core.trash.reserved(&p)?;
             let mut next = core.settings.clone();
             next.profiles.retain(|o| o.id != p.id);
             next.profiles.push(p.clone());
@@ -764,6 +779,120 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
             core.settings = next;
             return Ok(
                 json!({"message":"Profil enregistré. Aucun fichier de serveur existant n’a été modifié.","profile":p}),
+            );
+        }
+        if action == "trashState" {
+            let profiles = core.settings.profiles.clone();
+            let active:Vec<_>=profiles.iter().map(|p|{let busy=core.manager.running(&p.id)||core.manager.busy(&p.id)||core.operations.get(&p.id).is_some_and(|v|v["running"]==true);json!({"profile":p,"busy":busy,"size":core.trash.active_sizes.get(&p.id).filter(|s|s.directory==p.directory)})}).collect();
+            let volumes = app
+                .metrics
+                .read()
+                .ok()
+                .map(|m| m["disks"].clone())
+                .unwrap_or(json!([]));
+            return Ok(
+                json!({"entries":core.trash.entries,"active":active,"receipts":core.trash.receipts,"operation":core.trash_operation,"volumes":volumes}),
+            );
+        }
+        if action == "trashScan" {
+            if core.trash_operation["running"] == true {
+                return Err("Une opération de stockage est déjà en cours.".into());
+            }
+            core.trash_operation =
+                json!({"running":true,"kind":"scan","message":"Calcul des tailles des serveurs…"});
+            let next = app.clone();
+            drop(core);
+            tokio::spawn(async move {
+                scan_storage(&next).await;
+            });
+            return Ok(json!({"message":"Calcul des tailles démarré en arrière-plan."}));
+        }
+        if action == "restoreTrash" {
+            if core.trash_operation["running"] == true {
+                return Err("Attendez la fin de l’opération de stockage.".into());
+            }
+            let id = field(&input, "trashId")?;
+            let entry = core
+                .trash
+                .entries
+                .iter()
+                .find(|e| e.id == id)
+                .cloned()
+                .ok_or("Serveur absent de la corbeille.")?;
+            if entry.phase != "ready" {
+                return Err("Une suppression a été commencée. Vérifiez le dossier avant toute restauration.".into());
+            }
+            crate::trash::validate(&entry, &app.data, &core.settings.profiles)?;
+            if entry.root_id.is_some()
+                && crate::trash::root_id(Path::new(&entry.profile.directory))?.is_none()
+            {
+                return Err("Le dossier du serveur n’existe plus sur disque. Ses fichiers ne peuvent pas être restaurés.".into());
+            }
+            model::validate_profile(&entry.profile, &core.settings.profiles, &app.data)?;
+            let mut next = core.settings.clone();
+            next.profiles.push(entry.profile.clone());
+            model::save(&app.data.join("settings.json"), &next)?;
+            core.settings = next;
+            core.trash.entries.retain(|e| e.id != id);
+            if let Some(size) = entry.size {
+                core.trash.active_sizes.insert(entry.profile.id, size);
+            }
+            core.trash.persist(&app.data)?;
+            return Ok(
+                json!({"message":"Serveur restauré. Ses fichiers et ses réglages sont conservés."}),
+            );
+        }
+        if action == "emptyTrash" {
+            if core.trash_operation["running"] == true {
+                return Err("Attendez la fin de l’opération de stockage.".into());
+            }
+            if input["confirm"] != true {
+                return Err("Confirmez la suppression définitive des fichiers et sauvegardes des serveurs de la corbeille.".into());
+            }
+            let ids: Vec<String> = serde_json::from_value(input["ids"].clone())
+                .map_err(|_| "Liste de serveurs à supprimer invalide.")?;
+            if ids.is_empty() {
+                return Err("La corbeille est vide.".into());
+            }
+            let mut entries = vec![];
+            for id in &ids {
+                let entry = core
+                    .trash
+                    .entries
+                    .iter()
+                    .find(|e| &e.id == id)
+                    .cloned()
+                    .ok_or("La corbeille a changé. Rechargez la liste.")?;
+                if entries
+                    .iter()
+                    .any(|e: &crate::trash::Entry| e.id == entry.id)
+                {
+                    return Err("Serveur répété dans la demande.".into());
+                }
+                idle(&mut core, &entry.profile)?;
+                crate::trash::validate(&entry, &app.data, &core.settings.profiles)?;
+                entries.push(entry);
+            }
+            let previous = core.trash.clone();
+            for entry in &mut core.trash.entries {
+                if ids.contains(&entry.id) {
+                    entry.phase = "deleting".into();
+                    entry.error = None;
+                }
+            }
+            if let Err(e) = core.trash.persist(&app.data) {
+                core.trash = previous;
+                return Err(e);
+            }
+            core.trash_operation = json!({"running":true,"kind":"empty","message":"Suppression définitive des fichiers…","done":0,"total":entries.len()});
+            let active = core.settings.profiles.clone();
+            let next = app.clone();
+            drop(core);
+            tokio::spawn(async move {
+                empty_storage(&next, entries, active).await;
+            });
+            return Ok(
+                json!({"message":"Vidage de la corbeille démarré. Les fichiers seront supprimés définitivement."}),
             );
         }
         if action == "clusters" {
@@ -940,7 +1069,7 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
         }
 
         if action == "exportTuning" {
-            let tuning = crate::config::read(&p)?;
+            let tuning = crate::tuning_save::read(&app.data, &p)?;
             let values: serde_json::Map<String, Value> = tuning["fields"]
                 .as_array()
                 .unwrap()
@@ -973,7 +1102,40 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
             return Ok(json!({"text":text,"hash":hash}));
         }
         if action == "readTuning" {
-            return crate::config::read(&p);
+            return crate::tuning_save::read(&app.data, &p);
+        }
+        if action == "autoSaveTuning" {
+            core.manager.discover(&p);
+            let defer = core.manager.running(id)
+                || core.manager.busy(id)
+                || core
+                    .operations
+                    .get(id)
+                    .is_some_and(|v| v["running"] == true);
+            return crate::tuning_save::save(
+                &app.data,
+                &p,
+                field(&input, "revision")?,
+                &input["changes"],
+                defer,
+            );
+        }
+        if action == "discardPendingTuning" {
+            crate::tuning_save::discard(&app.data, &p)?;
+            return crate::tuning_save::read(&app.data, &p);
+        }
+        if action == "readArkAdmin" {
+            return crate::ark_admin::read(&p);
+        }
+        if action == "saveArkAdmin" {
+            idle(&mut core, &p)?;
+            crate::tuning_save::apply(&app.data, &p)?;
+            return crate::ark_admin::save(
+                &p,
+                field(&input, "revision")?,
+                input["enabled"].as_bool().ok_or("État RCON invalide.")?,
+                input["password"].as_str().unwrap_or(""),
+            );
         }
         if action == "previewTuning" {
             return crate::simulation::preview(&p, &input["values"], &input["reference"]);
@@ -1021,6 +1183,9 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
         }
         match action {
             "deleteProfile" => {
+                if core.trash_operation["running"] == true {
+                    return Err("Attendez la fin de l’opération de stockage.".into());
+                }
                 if crate::cluster::load(&app.data)?
                     .iter()
                     .any(|g| g.members.contains(&p.id))
@@ -1031,9 +1196,26 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
                 }
                 let mut next = core.settings.clone();
                 next.profiles.retain(|o| o.id != id);
-                model::save(&app.data.join("settings.json"), &next)?;
+                let mut trash = core.trash.clone();
+                trash.add(&p)?;
+                let active: Vec<_> = core
+                    .settings
+                    .profiles
+                    .iter()
+                    .filter(|other| other.id != p.id)
+                    .cloned()
+                    .collect();
+                crate::trash::validate(trash.entries.last().unwrap(), &app.data, &active)?;
+                trash.persist(&app.data)?;
+                if let Err(e) = model::save(&app.data.join("settings.json"), &next) {
+                    let _ = core.trash.persist(&app.data);
+                    return Err(e);
+                }
+                core.trash = trash;
                 core.settings = next;
-                Ok(json!({"message":"Profil supprimé. Les fichiers du serveur sont conservés."}))
+                Ok(
+                    json!({"message":"Serveur placé dans la corbeille. Ses fichiers restent sur disque jusqu’au vidage définitif."}),
+                )
             }
             "start" => {
                 core.manager.start(&p)?;
@@ -1190,6 +1372,124 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
                 )
             }
             _ => Err("Action inconnue.".into()),
+        }
+    }
+}
+async fn scan_storage(app: &Shared) {
+    let jobs = {
+        let c = app.core.lock().await;
+        let mut jobs: Vec<_> = c
+            .settings
+            .profiles
+            .iter()
+            .cloned()
+            .map(|p| (None, p))
+            .collect();
+        jobs.extend(
+            c.trash
+                .entries
+                .iter()
+                .map(|e| (Some(e.id.clone()), e.profile.clone())),
+        );
+        jobs
+    };
+    let total = jobs.len();
+    for (index, (trash_id, p)) in jobs.into_iter().enumerate() {
+        let data = app.data.clone();
+        let profile = p.clone();
+        let result =
+            tokio::task::spawn_blocking(move || crate::trash::scan_profile(&data, &profile))
+                .await
+                .map_err(|e| e.to_string())
+                .and_then(|r| r);
+        let size = result.unwrap_or_else(|e| crate::trash::Size {
+            directory: p.directory.clone(),
+            measured_at: crate::now(),
+            error: Some(e),
+            ..Default::default()
+        });
+        let mut c = app.core.lock().await;
+        if let Some(id) = trash_id {
+            if let Some(e) = c.trash.entries.iter_mut().find(|e| e.id == id) {
+                if e.phase == "ready" {
+                    e.error = size.error.clone();
+                }
+                e.size = Some(size);
+            }
+        } else if c
+            .settings
+            .profiles
+            .iter()
+            .any(|old| old.id == p.id && old.directory == p.directory)
+        {
+            c.trash.active_sizes.insert(p.id, size);
+        }
+        c.trash_operation = json!({"running":true,"kind":"scan","done":index+1,"total":total,"message":"Calcul des tailles des serveurs…"});
+    }
+    let mut c = app.core.lock().await;
+    let result = c.trash.persist(&app.data);
+    c.trash_operation = json!({"running":false,"kind":"scan","success":result.is_ok(),"message":result.err().unwrap_or("Tailles actualisées.".into())});
+}
+async fn empty_storage(app: &Shared, entries: Vec<crate::trash::Entry>, active: Vec<Profile>) {
+    let before = tokio::task::spawn_blocking(crate::trash::volumes)
+        .await
+        .unwrap_or_default();
+    let total = entries.len();
+    let mut bytes = 0u64;
+    let mut count = 0u64;
+    let mut errors = vec![];
+    for (index, entry) in entries.into_iter().enumerate() {
+        let profile = entry.clone();
+        let data = app.data.clone();
+        let active = active.clone();
+        let result =
+            tokio::task::spawn_blocking(move || crate::trash::erase(&profile, &data, &active))
+                .await
+                .map_err(|e| e.to_string())
+                .and_then(|r| r);
+        let mut c = app.core.lock().await;
+        match result {
+            Ok(removed) => {
+                bytes = bytes.saturating_add(removed);
+                count += 1;
+                c.trash.entries.retain(|e| e.id != entry.id);
+                c.manager.identities.remove(&entry.profile.id);
+                let _ = c.manager.persist();
+            }
+            Err(error) => {
+                errors.push(format!("{} : {error}", entry.profile.name));
+                if let Some(e) = c.trash.entries.iter_mut().find(|e| e.id == entry.id) {
+                    e.phase = "failed".into();
+                    e.error = Some(error);
+                }
+            }
+        }
+        if let Err(e) = c.trash.persist(&app.data) {
+            errors.push(e);
+        }
+        c.trash_operation = json!({"running":true,"kind":"empty","done":index+1,"total":total,"message":"Suppression définitive des fichiers…"});
+    }
+    let after = tokio::task::spawn_blocking(crate::trash::volumes)
+        .await
+        .unwrap_or_default();
+    let receipt = crate::trash::receipt(&before, &after, bytes, count, errors.clone());
+    let mut c = app.core.lock().await;
+    c.trash.receipts.insert(0, receipt);
+    c.trash.receipts.truncate(5);
+    let persist = c.trash.persist(&app.data);
+    if let Err(e) = persist {
+        errors.push(e);
+    }
+    c.trash_operation = json!({"running":false,"kind":"empty","success":errors.is_empty(),"message":if errors.is_empty(){"Corbeille vidée. Les fichiers ont été supprimés définitivement.".into()}else{format!("Vidage terminé avec des erreurs : {}",errors.join(" · "))}});
+}
+async fn apply_tuning_pending(app: &Shared) {
+    if app.update_busy.load(Ordering::SeqCst) || app.steam_busy.load(Ordering::SeqCst) {
+        return;
+    }
+    let mut c = app.core.lock().await;
+    for p in c.settings.profiles.clone() {
+        if crate::tuning_save::exists(&app.data, &p) && idle(&mut c, &p).is_ok() {
+            let _ = crate::tuning_save::apply(&app.data, &p);
         }
     }
 }
@@ -1617,6 +1917,8 @@ mod http_tests {
                 updates: UpdateStatus::default(),
                 steam_install: Value::Null,
                 health: HashMap::new(),
+                trash: crate::trash::Store::default(),
+                trash_operation: Value::Null,
             }),
             data,
             token: "test".into(),
@@ -1722,6 +2024,8 @@ mod http_tests {
                 updates: UpdateStatus::default(),
                 steam_install: Value::Null,
                 health: HashMap::new(),
+                trash: crate::trash::Store::default(),
+                trash_operation: Value::Null,
             }),
             data: data.clone(),
             token: "test-key-only-not-real".into(),

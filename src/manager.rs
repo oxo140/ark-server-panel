@@ -195,6 +195,7 @@ impl Manager {
             );
         }
         check_launch_memory(&p.map)?;
+        crate::tuning_save::apply(&self.data, p)?;
         let cluster_args = crate::cluster::launch_args(&self.data, p)?;
         let log = self.log_file(&p.id)?;
         let mut cmd = Command::new(&exe);

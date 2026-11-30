@@ -1,3 +1,4 @@
+mod ark_admin;
 mod auth;
 mod catalog;
 mod cluster;
@@ -18,7 +19,9 @@ mod startup;
 mod steamcmd;
 mod supervisor;
 mod tailscale;
+mod trash;
 mod tray;
+mod tuning_save;
 mod updates;
 mod versions;
 mod window_guard;
