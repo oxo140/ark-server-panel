@@ -1,5 +1,11 @@
 # ARK Server Panel
 
+### Version 2.3.1 — Liste et gestion des clusters enregistrés
+
+L’onglet **Clusters** présente les clusters sauvegardés avec leurs membres, leur état et les autorisations de transfert. **Gérer ce cluster** ouvre un éditeur distinct ; **Enregistrer ce cluster** ferme l’éditeur et actualise la liste. **Annuler** abandonne le brouillon. Une erreur de sauvegarde conserve les modifications pour correction. **Retirer ce cluster** demande confirmation puis enregistre le retrait ; les fichiers de transfert sont conservés.
+
+La liste est rechargée à l’ouverture de l’onglet et les états des membres suivent les actualisations du panneau. Les serveurs actifs d’un cluster inchangé ne bloquent plus l’enregistrement d’un autre cluster et leurs INI ne sont pas réécrits. Les contrôles de révision et les copies de sécurité restent appliqués.
+
 ### Version 2.3.0 — Connexion par identifiant et mot de passe
 
 Depuis le raccourci local sur le PC hôte, ouvrez **Settings → Administrator account** (ou **Paramètres → Compte administrateur**) et créez votre identifiant et mot de passe. Un seul compte administrateur gère le panneau, comme pour M-Team. Aucun compte ni mot de passe par défaut n’est créé. L’identifiant accepte 3 à 64 caractères simples ; le mot de passe doit avoir entre 12 et 256 caractères. Pour les changer, renseignez le mot de passe actuel.

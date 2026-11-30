@@ -775,11 +775,7 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
                     .map_err(|_| "Configuration de clusters invalide.")?;
             let old = crate::cluster::load(&app.data)?;
             crate::cluster::validate(&next, &core.settings.profiles)?;
-            let affected: std::collections::HashSet<_> = old
-                .iter()
-                .chain(next.iter())
-                .flat_map(|g| g.members.iter().cloned())
-                .collect();
+            let affected = crate::cluster::affected(&old, &next);
             for id in affected {
                 let p = profile(&core, &id)?;
                 idle(&mut core, &p)?;

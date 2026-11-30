@@ -11,7 +11,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Cluster {
     pub id: String,
@@ -26,6 +26,13 @@ pub fn load(data: &Path) -> Result<Vec<Cluster>, String> {
 }
 pub fn revision(groups: &[Cluster]) -> String {
     config::hash(&serde_json::to_vec(groups).unwrap())
+}
+pub fn affected(old: &[Cluster], next: &[Cluster]) -> HashSet<String> {
+    old.iter()
+        .filter(|g| !next.contains(g))
+        .chain(next.iter().filter(|g| !old.contains(g)))
+        .flat_map(|g| g.members.iter().cloned())
+        .collect()
 }
 pub fn directory(data: &Path, id: &str) -> PathBuf {
     data.join("cluster-data").join(id)
@@ -134,11 +141,7 @@ pub fn save(
     if revision(old) != expected {
         return Err("Les clusters ont changé. Rechargez avant d’enregistrer.".into());
     }
-    let affected: HashSet<_> = old
-        .iter()
-        .chain(next.iter())
-        .flat_map(|g| g.members.iter())
-        .collect();
+    let affected = affected(old, next);
     let mut docs = Vec::new();
     let backup = uuid::Uuid::new_v4();
     for p in profiles.iter().filter(|p| affected.contains(&p.id)) {
@@ -203,6 +206,36 @@ pub fn save(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn unchanged_clusters_do_not_lock_or_patch_their_members() {
+        let (root, profiles, first) = fixture();
+        let data = root.join("data");
+        let mut second = first.clone();
+        second.id = uuid::Uuid::new_v4().to_string();
+        second.members = vec![profiles[1].id.clone()];
+        let mut first = first;
+        first.members = vec![profiles[0].id.clone()];
+        let old = vec![first.clone(), second.clone()];
+        save(&data, &profiles, &[], &old, &revision(&[])).unwrap();
+        let mut changed = first;
+        changed.allow_dinos = true;
+        let next = vec![changed, second];
+        assert_eq!(
+            affected(&old, &next),
+            HashSet::from([profiles[0].id.clone()])
+        );
+        let untouched = model::ini_path(&profiles[1], "GameUserSettings.ini").unwrap();
+        fs::write(
+            &untouched,
+            "[ServerSettings]\nPreventUploadDinos=False\nManual=untouched\n",
+        )
+        .unwrap();
+        let before = fs::read(&untouched).unwrap();
+        save(&data, &profiles, &old, &next, &revision(&old)).unwrap();
+        assert_eq!(fs::read(untouched).unwrap(), before);
+        assert!(affected(&next, &next).is_empty());
+        fs::remove_dir_all(root).unwrap();
+    }
     use super::*;
     fn fixture() -> (PathBuf, Vec<Profile>, Cluster) {
         let root = std::env::temp_dir().join(format!("ark-clusters-{}", uuid::Uuid::new_v4()));

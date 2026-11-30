@@ -2762,5 +2762,61 @@
   "Créez le compte administrateur depuis le raccourci local du panneau.": [
     "Create the administrator account using the panel's local shortcut.",
     "Crea la cuenta de administrador desde el acceso directo local del panel."
+  ],
+  "Clusters enregistrés": [
+    "Saved clusters",
+    "Clústeres guardados"
+  ],
+  "Enregistré": [
+    "Saved",
+    "Guardado"
+  ],
+  "Gérer ce cluster": [
+    "Manage this cluster",
+    "Gestionar este clúster"
+  ],
+  "Modifier le cluster": [
+    "Edit cluster",
+    "Editar clúster"
+  ],
+  "Créer un cluster": [
+    "Create a cluster",
+    "Crear un clúster"
+  ],
+  "Enregistrer ce cluster": [
+    "Save this cluster",
+    "Guardar este clúster"
+  ],
+  "Détails du cluster": [
+    "Cluster details",
+    "Detalles del clúster"
+  ],
+  "Autorisé": [
+    "Allowed",
+    "Permitido"
+  ],
+  "Bloqué": [
+    "Blocked",
+    "Bloqueado"
+  ],
+  "Aucun cluster enregistré. Créez votre premier cluster.": [
+    "No saved clusters. Create your first cluster.",
+    "No hay clústeres guardados. Crea tu primer clúster."
+  ],
+  "Serveur actif ou opération en cours : arrêtez les membres avant de modifier ce cluster.": [
+    "Server active or operation in progress: stop the members before changing this cluster.",
+    "Servidor activo u operación en curso: detén los miembros antes de modificar este clúster."
+  ],
+  "Abandonner les modifications de ce cluster ?": [
+    "Discard changes to this cluster?",
+    "¿Descartar los cambios de este clúster?"
+  ],
+  "Retirer ce cluster et abandonner les modifications en cours ? Les transferts des anciens membres seront bloqués.": [
+    "Remove this cluster and discard unsaved changes? Former members' transfers will be blocked.",
+    "¿Retirar este clúster y descartar los cambios sin guardar? Se bloquearán las transferencias de los antiguos miembros."
+  ],
+  "Renseignez un nom et sélectionnez au moins un serveur.": [
+    "Enter a name and select at least one server.",
+    "Introduce un nombre y selecciona al menos un servidor."
   ]
 }
