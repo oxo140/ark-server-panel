@@ -5,7 +5,7 @@ use crate::{
 };
 use axum::{
     Json, Router,
-    extract::{DefaultBodyLimit, State},
+    extract::{ConnectInfo, DefaultBodyLimit, State},
     http::{HeaderMap, StatusCode, header},
     response::{Html, IntoResponse, Response},
     routing::{get, post},
@@ -31,6 +31,7 @@ pub struct Core {
     health: HashMap<String, Value>,
 }
 pub struct App {
+    auth: Arc<crate::auth::Auth>,
     remote: RemoteAccess,
     junie: Arc<crate::junie::Bridge>,
     core: Mutex<Core>,
@@ -69,7 +70,7 @@ fn equal(a: &str, b: &str) -> bool {
         .fold(0u8, |acc, (a, b)| acc | (a ^ b))
         == 0
 }
-fn authorized(app: &App, headers: &HeaderMap) -> Result<(), String> {
+fn trusted_origin(app: &App, headers: &HeaderMap) -> Result<(), String> {
     let host = headers
         .get(header::HOST)
         .and_then(|v| v.to_str().ok())
@@ -90,15 +91,37 @@ fn authorized(app: &App, headers: &HeaderMap) -> Result<(), String> {
     {
         return Err("Origine de requête refusée.".into());
     }
+    if headers
+        .get("sec-fetch-site")
+        .is_some_and(|v| v == "cross-site")
+    {
+        return Err("Origine de requête refusée.".into());
+    }
+    Ok(())
+}
+fn local_key(app: &App, headers: &HeaderMap, peer: std::net::SocketAddr) -> bool {
     let bearer = headers
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("Bearer "))
         .unwrap_or("");
-    if !equal(bearer, &app.token) {
-        return Err("Clé d’accès invalide. Ouvrir le panneau avec son raccourci Windows.".into());
+    peer.ip().is_loopback() && equal(bearer, &app.token)
+}
+fn cookie(headers: &HeaderMap) -> &str {
+    headers
+        .get(header::COOKIE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+}
+fn has_origin(headers: &HeaderMap) -> bool {
+    headers.contains_key(header::ORIGIN)
+}
+fn authorized(app: &App, headers: &HeaderMap, peer: std::net::SocketAddr) -> Result<(), String> {
+    trusted_origin(app, headers)?;
+    if local_key(app, headers, peer) || (has_origin(headers) && app.auth.session(cookie(headers))) {
+        return Ok(());
     }
-    Ok(())
+    Err("Connexion requise. Saisissez votre identifiant et votre mot de passe.".into())
 }
 fn secure(response: impl IntoResponse, content_type: Option<&'static str>) -> Response {
     let mut response = response.into_response();
@@ -112,9 +135,89 @@ fn secure(response: impl IntoResponse, content_type: Option<&'static str>) -> Re
     }
     response
 }
-async fn api(State(app): State<Shared>, headers: HeaderMap, Json(input): Json<Value>) -> Response {
-    if let Err(e) = authorized(&app, &headers) {
+async fn api(
+    State(app): State<Shared>,
+    ConnectInfo(peer): ConnectInfo<std::net::SocketAddr>,
+    headers: HeaderMap,
+    Json(input): Json<Value>,
+) -> Response {
+    if let Err(e) = trusted_origin(&app, &headers) {
         return secure((StatusCode::UNAUTHORIZED, Json(json!({"error":e}))), None);
+    }
+    if input["action"] == "authStatus" {
+        let mut info = app.auth.info(false);
+        info["language"] = serde_json::to_value(app.core.lock().await.settings.language).unwrap();
+        return secure(Json(info), None);
+    }
+    if input["action"] == "login" {
+        if !has_origin(&headers) {
+            return secure(
+                (
+                    StatusCode::UNAUTHORIZED,
+                    Json(json!({"error":"Origine de connexion requise."})),
+                ),
+                None,
+            );
+        }
+        let result = async {
+            let username = field(&input, "username")?.to_string();
+            let password = field(&input, "password")?.to_string();
+            app.auth.login(peer.ip(), username, password).await
+        }
+        .await;
+        return match result {
+            Ok(cookie) => {
+                let mut r = secure(Json(json!({"message":"Connexion réussie."})), None);
+                r.headers_mut()
+                    .insert(header::SET_COOKIE, cookie.parse().unwrap());
+                r
+            }
+            Err(e) => secure((StatusCode::UNAUTHORIZED, Json(json!({"error":e}))), None),
+        };
+    }
+    if let Err(e) = authorized(&app, &headers, peer) {
+        return secure((StatusCode::UNAUTHORIZED, Json(json!({"error":e}))), None);
+    }
+    if input["action"] == "authInfo" {
+        return secure(Json(app.auth.info(true)), None);
+    }
+    if input["action"] == "logout" {
+        let result = app.auth.logout(cookie(&headers));
+        let mut r = secure(
+            result
+                .map(|_| Json(json!({"message":"Déconnexion effectuée."})))
+                .map_err(failure),
+            None,
+        );
+        r.headers_mut().insert(
+            header::SET_COOKIE,
+            crate::auth::CLEAR_COOKIE.parse().unwrap(),
+        );
+        return r;
+    }
+    if input["action"] == "saveAccount" {
+        if app.update_busy.load(Ordering::SeqCst) {
+            return secure(failure("Mise à jour du panneau en cours."), None);
+        }
+        let result = async {
+            app.auth
+                .save_account(
+                    field(&input, "username")?.into(),
+                    field(&input, "password")?.into(),
+                    input["currentPassword"].as_str().unwrap_or("").into(),
+                )
+                .await
+        }
+        .await;
+        let ok = result.is_ok();
+        let mut r = secure(result.map(Json).map_err(failure), None);
+        if ok {
+            r.headers_mut().insert(
+                header::SET_COOKIE,
+                crate::auth::CLEAR_COOKIE.parse().unwrap(),
+            );
+        }
+        return r;
     }
     let result = dispatch(app, input).await.map(Json).map_err(failure);
     secure(result, None)
@@ -172,6 +275,7 @@ pub async fn serve() -> Result<(), String> {
     }
     let settings: Settings = model::load(&data.join("settings.json"))?;
     let app = Arc::new(App {
+        auth: Arc::new(crate::auth::Auth::new(&data)?),
         remote: RemoteAccess::default(),
         junie: Arc::new(crate::junie::Bridge::new()),
         core: Mutex::new(Core {
@@ -240,12 +344,15 @@ pub async fn serve() -> Result<(), String> {
             }),
         );
     }
-    axum::serve(listener, router(app))
-        .with_graceful_shutdown(async move {
-            shutdown.shutdown.notified().await;
-        })
-        .await
-        .map_err(|e| e.to_string())?;
+    axum::serve(
+        listener,
+        router(app).into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .with_graceful_shutdown(async move {
+        shutdown.shutdown.notified().await;
+    })
+    .await
+    .map_err(|e| e.to_string())?;
     std::process::exit(75)
 }
 async fn update_check(app: &Shared) -> Result<Value, String> {
@@ -1171,7 +1278,11 @@ async fn configure_remote(app: Shared, enabled: bool) -> Result<(), String> {
     for listener in listeners {
         let service = router(app.clone());
         tasks.push(tokio::spawn(async move {
-            let _ = axum::serve(listener, service).await;
+            let _ = axum::serve(
+                listener,
+                service.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+            )
+            .await;
         }));
     }
     Ok(())
@@ -1518,6 +1629,7 @@ mod http_tests {
             update_busy: AtomicBool::new(false),
             steam_busy: AtomicBool::new(false),
             metrics: crate::metrics::empty(),
+            auth: Arc::new(crate::auth::Auth::new(&root).unwrap()),
             remote: RemoteAccess::default(),
             junie: Arc::new(crate::junie::Bridge::new()),
         });
@@ -1622,11 +1734,18 @@ mod http_tests {
             update_busy: AtomicBool::new(false),
             steam_busy: AtomicBool::new(false),
             metrics: crate::metrics::empty(),
+            auth: Arc::new(crate::auth::Auth::new(&data).unwrap()),
             remote: RemoteAccess::default(),
             junie: Arc::new(crate::junie::Bridge::new()),
         });
-        let service =
-            tokio::spawn(async move { axum::serve(listener, router(app)).await.unwrap() });
+        let service = tokio::spawn(async move {
+            axum::serve(
+                listener,
+                router(app).into_make_service_with_connect_info::<std::net::SocketAddr>(),
+            )
+            .await
+            .unwrap()
+        });
         let client = reqwest::Client::new();
         let url = format!("http://{address}/api");
         let anonymous = client
@@ -1666,5 +1785,18 @@ mod http_tests {
         assert_eq!(status["profiles"], json!([]));
         service.abort();
         let _ = fs::remove_dir_all(data);
+    }
+    #[test]
+    fn bootstrap_key_requires_a_loopback_tcp_peer() {
+        let (app, _, root) = fixture();
+        let mut headers = HeaderMap::new();
+        headers.insert(header::HOST, app.host.parse().unwrap());
+        headers.insert(
+            header::AUTHORIZATION,
+            format!("Bearer {}", app.token).parse().unwrap(),
+        );
+        assert!(authorized(&app, &headers, "127.0.0.1:12345".parse().unwrap()).is_ok());
+        assert!(authorized(&app, &headers, "100.64.1.2:12345".parse().unwrap()).is_err());
+        fs::remove_dir_all(root).unwrap();
     }
 }

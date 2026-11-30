@@ -2654,5 +2654,113 @@
   "Aucun accès distant Tailscale actif. Vérifiez Tailscale puis activez l’accès.": [
     "No remote Tailscale access active. Check Tailscale, then enable access.",
     "No hay acceso remoto Tailscale activo. Comprueba Tailscale y activa el acceso."
+  ],
+  "Connexion au panneau": [
+    "Panel sign-in",
+    "Inicio de sesión del panel"
+  ],
+  "Connectez-vous avec le compte administrateur créé dans les paramètres du PC hôte.": [
+    "Sign in with the administrator account created in the host PC settings.",
+    "Inicia sesión con la cuenta de administrador creada en los ajustes del PC anfitrión."
+  ],
+  "Identifiant": [
+    "Username",
+    "Usuario"
+  ],
+  "Mot de passe": [
+    "Password",
+    "Contraseña"
+  ],
+  "Aucun compte configuré. Ouvrez le raccourci Windows sur le PC hôte, puis créez le compte dans les paramètres.": [
+    "No account configured. Open the Windows shortcut on the host PC, then create an account in settings.",
+    "No hay ninguna cuenta configurada. Abre el acceso directo de Windows en el PC anfitrión y crea la cuenta en los ajustes."
+  ],
+  "Compte administrateur": [
+    "Administrator account",
+    "Cuenta de administrador"
+  ],
+  "Ce compte donne tous les droits sur le panneau. Choisissez un mot de passe propre à cette application, de 12 caractères minimum.": [
+    "This account grants full panel access. Choose a password unique to this application, at least 12 characters long.",
+    "Esta cuenta concede acceso completo al panel. Elige una contraseña exclusiva para esta aplicación, de al menos 12 caracteres."
+  ],
+  "Mot de passe actuel": [
+    "Current password",
+    "Contraseña actual"
+  ],
+  "Nouveau mot de passe": [
+    "New password",
+    "Nueva contraseña"
+  ],
+  "Confirmer le mot de passe": [
+    "Confirm password",
+    "Confirmar contraseña"
+  ],
+  "Enregistrer le compte": [
+    "Save account",
+    "Guardar cuenta"
+  ],
+  "Changer le compte déconnecte les anciennes sessions. Les sessions durent 12 heures et survivent au redémarrage du panneau.": [
+    "Changing the account signs out existing sessions. Sessions last 12 hours and survive panel restarts.",
+    "Cambiar la cuenta cierra las sesiones anteriores. Las sesiones duran 12 horas y se conservan al reiniciar el panel."
+  ],
+  "Connectez-vous avec votre identifiant et votre mot de passe.": [
+    "Sign in with your username and password.",
+    "Inicia sesión con tu usuario y contraseña."
+  ],
+  "Connexion requise. Saisissez votre identifiant et votre mot de passe.": [
+    "Sign-in required. Enter your username and password.",
+    "Inicio de sesión necesario. Introduce tu usuario y contraseña."
+  ],
+  "Identifiant ou mot de passe incorrect.": [
+    "Incorrect username or password.",
+    "Usuario o contraseña incorrectos."
+  ],
+  "Mot de passe actuel incorrect.": [
+    "Incorrect current password.",
+    "La contraseña actual es incorrecta."
+  ],
+  "Les mots de passe ne correspondent pas.": [
+    "Passwords do not match.",
+    "Las contraseñas no coinciden."
+  ],
+  "Compte configuré.": [
+    "Account configured.",
+    "Cuenta configurada."
+  ],
+  "Créez le compte pour permettre la connexion à distance.": [
+    "Create an account to allow remote sign-in.",
+    "Crea una cuenta para permitir el acceso remoto."
+  ],
+  "Compte enregistré. Les anciennes sessions sont déconnectées. Reconnectez-vous avec le nouveau compte.": [
+    "Account saved. Previous sessions are signed out. Sign in with the new account.",
+    "Cuenta guardada. Se han cerrado las sesiones anteriores. Inicia sesión con la nueva cuenta."
+  ],
+  "Lien du panneau copié. Connectez-vous avec votre compte.": [
+    "Panel link copied. Sign in with your account.",
+    "Enlace del panel copiado. Inicia sesión con tu cuenta."
+  ],
+  "Trop d’essais. Réessayez dans quelques minutes.": [
+    "Too many attempts. Try again in a few minutes.",
+    "Demasiados intentos. Vuelve a intentarlo en unos minutos."
+  ],
+  "Trop d’essais. Réessayez dans cinq minutes.": [
+    "Too many attempts. Try again in five minutes.",
+    "Demasiados intentos. Vuelve a intentarlo en cinco minutos."
+  ],
+  "Connexion occupée. Réessayez dans quelques secondes.": [
+    "Sign-in busy. Try again in a few seconds.",
+    "Inicio de sesión ocupado. Vuelve a intentarlo en unos segundos."
+  ],
+  "Identifiant : 3 à 64 lettres, chiffres, points, tirets ou underscores.": [
+    "Username: 3–64 letters, digits, dots, hyphens or underscores.",
+    "Usuario: de 3 a 64 letras, números, puntos, guiones o guiones bajos."
+  ],
+  "Le mot de passe doit contenir entre 12 et 256 caractères.": [
+    "The password must contain 12–256 characters.",
+    "La contraseña debe tener entre 12 y 256 caracteres."
+  ],
+  "Créez le compte administrateur depuis le raccourci local du panneau.": [
+    "Create the administrator account using the panel's local shortcut.",
+    "Crea la cuenta de administrador desde el acceso directo local del panel."
   ]
 }

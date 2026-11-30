@@ -1,5 +1,17 @@
 # ARK Server Panel
 
+### Version 2.3.0 — Connexion par identifiant et mot de passe
+
+Depuis le raccourci local sur le PC hôte, ouvrez **Settings → Administrator account** (ou **Paramètres → Compte administrateur**) et créez votre identifiant et mot de passe. Un seul compte administrateur gère le panneau, comme pour M-Team. Aucun compte ni mot de passe par défaut n’est créé. L’identifiant accepte 3 à 64 caractères simples ; le mot de passe doit avoir entre 12 et 256 caractères. Pour les changer, renseignez le mot de passe actuel.
+
+Les autres PC ouvrent l’adresse Tailscale et saisissent ce compte. Les liens copiés ne contiennent plus de clé. La clé du raccourci reste utilisable uniquement depuis une connexion TCP locale au PC hôte, jamais à distance. Les requêtes du navigateur restent contrôlées par leur hôte et leur origine.
+
+Rust conserve un hachage Argon2id salé dans `admin-account.json`, sans mot de passe en clair. La session utilise un cookie opaque `HttpOnly`, `SameSite=Strict`, valable 12 heures. Seul son hachage est conservé dans `auth-sessions.json` ; elle reste valable après mise à jour/redémarrage du panneau. **Déconnexion** révoque la session ; changer le compte révoque toutes les sessions. Les tentatives de connexion sont limitées par IP et globalement, et les calculs Argon2 sont exécutés hors du serveur HTTP avec une concurrence limitée.
+
+L’accès existant reste HTTP dans le tunnel chiffré Tailscale ; cette version n’active pas de certificat HTTPS ou de publication Internet. Le cookie n’utilise donc pas l’attribut `Secure`, qui empêcherait son fonctionnement sur cette adresse HTTP. Les fichiers d’authentification restent dans les données locales, hors du dépôt, des exports de réglages et du contexte Junie.
+
+Test : `node tests/account-access.cjs` vérifie une connexion sur l’IP Tailscale de ce PC avec compte et profils fictifs, la conservation de session, les formulaires web et la révocation au changement de mot de passe.
+
 ### Version 2.2.0 — Arrêt, clusters et accès distant
 
 - **Arrêter proprement** lance une tâche Rust et répond immédiatement à la page. Le panneau envoie `SaveWorld`, puis `DoExit` après authentification RCON ; il confirme l’arrêt en surveillant le processus pendant cinq minutes. Une fermeture de la connexion par `DoExit` n’est plus considérée comme un échec. RCON doit être activé avec un mot de passe administrateur. Si la sauvegarde RCON échoue, le panneau affiche le diagnostic et ne force pas l’arrêt.
