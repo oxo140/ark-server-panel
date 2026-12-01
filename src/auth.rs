@@ -21,6 +21,8 @@ struct Account {
 struct Session {
     digest: String,
     expires: u64,
+    #[serde(default)]
+    secure: bool,
 }
 #[derive(Default, Serialize, Deserialize)]
 struct SavedSessions {
@@ -124,6 +126,12 @@ impl Auth {
         json!({"configured":s.account.is_some(),"username":if private{s.account.as_ref().map(|a|a.username.as_str())}else{None},"sessionHours":TTL/3600})
     }
     pub fn session(&self, cookie: &str) -> bool {
+        self.session_transport(cookie, false)
+    }
+    pub fn session_https(&self, cookie: &str) -> bool {
+        self.session_transport(cookie, true)
+    }
+    fn session_transport(&self, cookie: &str, secure: bool) -> bool {
         let token = cookie_token(cookie);
         if token.is_empty() {
             return false;
@@ -131,7 +139,9 @@ impl Auth {
         let digest = crate::config::hash(token.as_bytes());
         let mut s = self.state.lock().unwrap();
         s.sessions.retain(|s| s.expires > crate::now());
-        s.sessions.iter().any(|s| s.digest == digest)
+        s.sessions
+            .iter()
+            .any(|s| s.digest == digest && s.secure == secure)
     }
     fn persist(&self, s: &State) -> Result<(), String> {
         crate::model::save(
@@ -147,6 +157,23 @@ impl Auth {
         ip: IpAddr,
         username: String,
         password: String,
+    ) -> Result<String, String> {
+        self.login_transport(ip, username, password, false).await
+    }
+    pub async fn login_https(
+        self: &Arc<Self>,
+        ip: IpAddr,
+        username: String,
+        password: String,
+    ) -> Result<String, String> {
+        self.login_transport(ip, username, password, true).await
+    }
+    async fn login_transport(
+        self: &Arc<Self>,
+        ip: IpAddr,
+        username: String,
+        password: String,
+        secure: bool,
     ) -> Result<String, String> {
         if username.len() > 64 || password.len() > 1024 {
             return Err("Identifiant ou mot de passe incorrect.".into());
@@ -203,13 +230,15 @@ impl Auth {
         s.sessions.push(Session {
             digest: digest.clone(),
             expires: crate::now() + TTL,
+            secure,
         });
         if let Err(e) = self.persist(&s) {
             s.sessions.retain(|s| s.digest != digest);
             return Err(e);
         }
         Ok(format!(
-            "ark_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={TTL}"
+            "ark_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={TTL}{}",
+            if secure { "; Secure" } else { "" }
         ))
     }
     pub async fn save_account(

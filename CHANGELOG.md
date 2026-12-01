@@ -1,5 +1,14 @@
 # Modifications
 
+## 2.5.0 — 1 décembre 2026
+
+- Accès distant HTTPS privé via Tailscale Serve et certificat reconnu ; les mots de passe et sessions sont refusés sur HTTP distant. Cookies HTTPS `Secure`, `HttpOnly`, `SameSite=Strict`, séparés des sessions locales. Aucun Funnel ni ouverture publique.
+- Cartes simplifiées : commande `open IP:port` sous le port de jeu, copie en un clic et état de disponibilité automatique.
+- Fenêtre élargie à trois onglets : Paramètres (profil), Configuration INI, LOG & more (statistiques, journaux/RCON, maintenance, sauvegardes et planification).
+- Vérification du build public au démarrage puis toutes les dix minutes, partagée entre les cartes. Chaque lancement vérifie le build (cache de fraîcheur maximale 60 secondes), sans télécharger ARK.
+- Si une mise à jour est disponible, choix entre version installée et mise à jour suivie du lancement. Un échec ou un manifeste incomplet laisse le serveur arrêté.
+- Traductions anglais, français et espagnol adaptées ; tests sur installations fictives et validation d’un certificat Tailscale réel.
+
 ## 1.7.0 — 25 novembre 2026
 
 - Lancement, vérification ASA, installation et confirmation de mise à jour restent dans la carte ; les statistiques s’ouvrent uniquement sur demande.

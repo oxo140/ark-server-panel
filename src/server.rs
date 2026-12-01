@@ -4,7 +4,7 @@ use crate::{
     updates::{self, UpdateStatus},
 };
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     extract::{ConnectInfo, DefaultBodyLimit, State},
     http::{HeaderMap, StatusCode, header},
     response::{Html, IntoResponse, Response},
@@ -33,6 +33,7 @@ pub struct Core {
     health: HashMap<String, Value>,
 }
 pub struct App {
+    public_version: Mutex<()>,
     auth: Arc<crate::auth::Auth>,
     remote: RemoteAccess,
     junie: Arc<crate::junie::Bridge>,
@@ -50,7 +51,10 @@ struct RemoteAccess {
     tasks: Mutex<Vec<tokio::task::JoinHandle<()>>>,
     hosts: std::sync::RwLock<Vec<String>>,
     enabled: AtomicBool,
+    https: std::sync::RwLock<Option<crate::remote_https::Config>>,
 }
+#[derive(Clone, Copy, Default)]
+struct HttpsIngress(bool);
 type Shared = Arc<App>;
 fn failure(message: impl ToString) -> (StatusCode, Json<Value>) {
     (
@@ -140,16 +144,64 @@ fn secure(response: impl IntoResponse, content_type: Option<&'static str>) -> Re
 async fn api(
     State(app): State<Shared>,
     ConnectInfo(peer): ConnectInfo<std::net::SocketAddr>,
+    Extension(ingress): Extension<HttpsIngress>,
     headers: HeaderMap,
     Json(input): Json<Value>,
 ) -> Response {
-    if let Err(e) = trusted_origin(&app, &headers) {
-        return secure((StatusCode::UNAUTHORIZED, Json(json!({"error":e}))), None);
+    let authority = headers
+        .get(header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    let https_config = app.remote.https.read().unwrap().clone();
+    let secure_proxy = ingress.0
+        && peer.ip().is_loopback()
+        && https_config
+            .as_ref()
+            .is_some_and(|c| c.authority() == authority);
+    let origin_ok = if ingress.0 {
+        secure_proxy
+            && headers
+                .get(header::ORIGIN)
+                .is_none_or(|o| o.to_str().ok() == Some(&format!("https://{authority}")))
+            && !headers
+                .get("sec-fetch-site")
+                .is_some_and(|v| v == "cross-site")
+    } else {
+        trusted_origin(&app, &headers).is_ok()
+    };
+    if !origin_ok {
+        return secure(
+            (
+                StatusCode::UNAUTHORIZED,
+                Json(json!({"error":"Origine de requête refusée."})),
+            ),
+            None,
+        );
     }
+    let local_http = !ingress.0
+        && peer.ip().is_loopback()
+        && authority.split(':').next().is_some_and(|h| {
+            h.parse::<std::net::IpAddr>()
+                .is_ok_and(|ip| ip.is_loopback())
+        });
+    let login_allowed = secure_proxy || local_http;
     if input["action"] == "authStatus" {
         let mut info = app.auth.info(false);
         info["language"] = serde_json::to_value(app.core.lock().await.settings.language).unwrap();
+        info["loginAllowed"] = json!(login_allowed);
+        info["httpsUrl"] = json!(https_config.map(|c| c.url()));
         return secure(Json(info), None);
+    }
+    if !login_allowed {
+        return secure(
+            (
+                StatusCode::UPGRADE_REQUIRED,
+                Json(
+                    json!({"error":"HTTPS requis pour l’accès distant. Ouvrez le lien HTTPS Tailscale depuis les paramètres du panneau local."}),
+                ),
+            ),
+            None,
+        );
     }
     if input["action"] == "login" {
         if !has_origin(&headers) {
@@ -164,7 +216,11 @@ async fn api(
         let result = async {
             let username = field(&input, "username")?.to_string();
             let password = field(&input, "password")?.to_string();
-            app.auth.login(peer.ip(), username, password).await
+            if secure_proxy {
+                app.auth.login_https(peer.ip(), username, password).await
+            } else {
+                app.auth.login(peer.ip(), username, password).await
+            }
         }
         .await;
         return match result {
@@ -177,7 +233,16 @@ async fn api(
             Err(e) => secure((StatusCode::UNAUTHORIZED, Json(json!({"error":e}))), None),
         };
     }
-    if let Err(e) = authorized(&app, &headers, peer) {
+    let access = if secure_proxy {
+        if has_origin(&headers) && app.auth.session_https(cookie(&headers)) {
+            Ok(())
+        } else {
+            Err("Connexion requise. Saisissez votre identifiant et votre mot de passe.".into())
+        }
+    } else {
+        authorized(&app, &headers, peer)
+    };
+    if let Err(e) = access {
         return secure((StatusCode::UNAUTHORIZED, Json(json!({"error":e}))), None);
     }
     if input["action"] == "authInfo" {
@@ -225,6 +290,9 @@ async fn api(
     secure(result, None)
 }
 pub fn router(app: Shared) -> Router {
+    router_ingress(app, HttpsIngress(false))
+}
+fn router_ingress(app: Shared, ingress: HttpsIngress) -> Router {
     Router::new()
         .route("/trash.js",get(||async{secure(include_str!("../web/trash.js"),Some("application/javascript; charset=utf-8"))}))
         .route("/clusters.js",get(||async{secure(include_str!("../web/clusters.js"),Some("application/javascript; charset=utf-8"))}))
@@ -236,7 +304,7 @@ pub fn router(app: Shared) -> Router {
         .route("/history.js",get(||async{secure(include_str!("../web/history.js"),Some("application/javascript; charset=utf-8"))}))
         .route("/style.css",get(||async{secure(include_str!("../web/style.css"),Some("text/css; charset=utf-8"))}))
         .route("/health",get(||async{secure(Json(json!({"ok":true,"revision":updates::REVISION,"boot":std::env::var("ARK_PANEL_BOOT").unwrap_or_default()})),None)}))
-        .route("/api",post(api)).layer(DefaultBodyLimit::max(2*1024*1024)).with_state(app)
+        .route("/api",post(api)).layer(DefaultBodyLimit::max(2*1024*1024)).layer(Extension(ingress)).with_state(app)
 }
 pub async fn serve() -> Result<(), String> {
     let bind = std::env::var("ARK_PANEL_BIND").unwrap_or("127.0.0.1".into());
@@ -278,6 +346,7 @@ pub async fn serve() -> Result<(), String> {
     }
     let settings: Settings = model::load(&data.join("settings.json"))?;
     let app = Arc::new(App {
+        public_version: Mutex::new(()),
         auth: Arc::new(crate::auth::Auth::new(&data)?),
         remote: RemoteAccess::default(),
         junie: Arc::new(crate::junie::Bridge::new()),
@@ -303,12 +372,41 @@ pub async fn serve() -> Result<(), String> {
         steam_busy: AtomicBool::new(false),
         metrics: crate::metrics::start(data),
     });
+    if !address.is_loopback() {
+        let local = tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port))
+            .await
+            .map_err(|e| e.to_string())?;
+        app.remote
+            .hosts
+            .write()
+            .unwrap()
+            .push(format!("127.0.0.1:{port}"));
+        let service = router(app.clone());
+        tokio::spawn(async move {
+            let _ = axum::serve(
+                local,
+                service.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+            )
+            .await;
+        });
+    }
     app.junie.resume(app.data.clone());
+    let version_app = app.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+        loop {
+            let _ = automatic_versions(&version_app).await;
+            tokio::time::sleep(std::time::Duration::from_secs(600)).await;
+        }
+    });
     let network: Value = model::load(&app.data.join("network.json"))?;
-    if network["tailscale"] == true
-        && let Err(e) = configure_remote(app.clone(), true).await
-    {
-        eprintln!("Accès Tailscale : {e}");
+    if network["tailscale"] == true {
+        let remote_app = app.clone();
+        tokio::spawn(async move {
+            if let Err(e) = configure_remote(remote_app, true).await {
+                eprintln!("Accès Tailscale : {e}");
+            }
+        });
     }
     let background = app.clone();
     let health_app = app.clone();
@@ -345,7 +443,7 @@ pub async fn serve() -> Result<(), String> {
         let tray_app = app.clone();
         let runtime = tokio::runtime::Handle::current();
         crate::tray::start(
-            format!("http://{}/#{}", app.host, app.token),
+            format!("http://127.0.0.1:{port}/#{}", app.token),
             Arc::new(move || {
                 let app = tray_app.clone();
                 runtime.spawn(async move {
@@ -356,6 +454,7 @@ pub async fn serve() -> Result<(), String> {
             }),
         );
     }
+    let cleanup = app.clone();
     axum::serve(
         listener,
         router(app).into_make_service_with_connect_info::<std::net::SocketAddr>(),
@@ -365,6 +464,9 @@ pub async fn serve() -> Result<(), String> {
     })
     .await
     .map_err(|e| e.to_string())?;
+    if cleanup.remote.enabled.load(Ordering::SeqCst) {
+        let _ = configure_remote(cleanup, false).await;
+    }
     std::process::exit(75)
 }
 async fn update_check(app: &Shared) -> Result<Value, String> {
@@ -409,6 +511,61 @@ fn idle(core: &mut Core, p: &Profile) -> Result<(), String> {
 }
 async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
     let action = field(&input, "action")?;
+    if action == "prepareStart" || action == "launchDecision" {
+        let id = field(&input, "id")?;
+        let mut c = app.core.lock().await;
+        if app.update_busy.load(Ordering::SeqCst) || app.steam_busy.load(Ordering::SeqCst) {
+            return Err("Une mise à jour est en cours.".into());
+        }
+        let p = c
+            .settings
+            .profiles
+            .iter()
+            .find(|p| p.id == id)
+            .cloned()
+            .ok_or("Profil introuvable.")?;
+        idle(&mut c, &p)?;
+        if c.manager.running(id) {
+            return Err("Le serveur est déjà actif.".into());
+        }
+        let decision = if action == "launchDecision" {
+            let pending = c.operations.get(id).ok_or("Aucun lancement en attente.")?;
+            if pending["needsDecision"] != true
+                || pending["decisionToken"].as_str() != input["decisionToken"].as_str()
+            {
+                return Err("La proposition a changé. Relancez la vérification.".into());
+            }
+            let choice = field(&input, "choice")?;
+            if !["installed", "update"].contains(&choice) {
+                return Err("Choix de lancement invalide.".into());
+            }
+            if choice == "update" && pending["checkedBuild"].as_str().is_none() {
+                return Err("Build public non vérifié. Réessayez le lancement.".into());
+            }
+            Some((choice.to_string(), pending["checkedBuild"].clone()))
+        } else {
+            None
+        };
+        c.operations.insert(id.into(),json!({"running":true,"kind":"prepareStart","message":if decision.as_ref().is_some_and(|(s,_)|s=="update"){"Mise à jour avant lancement…"}else{"Vérification automatique avant lancement…"}}));
+        drop(c);
+        let background = app.clone();
+        tokio::spawn(async move {
+            let result = launch_checked(&background, &p, decision).await;
+            let mut c = background.core.lock().await;
+            match result {
+                Ok(value) => {
+                    c.operations.insert(p.id.clone(), value);
+                }
+                Err(e) => {
+                    c.operations.insert(
+                        p.id.clone(),
+                        json!({"running":false,"kind":"prepareStart","success":false,"message":e}),
+                    );
+                }
+            }
+        });
+        return Ok(json!({"message":"Préparation du lancement en arrière-plan."}));
+    }
     if action == "remoteStatus" {
         return Ok(remote_status(&app));
     }
@@ -417,10 +574,11 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
             .as_bool()
             .ok_or("Choisir activer ou désactiver l’accès distant.")?;
         configure_remote(app.clone(), enabled).await?;
-        model::save(
-            &app.data.join("network.json"),
-            &json!({"tailscale":enabled}),
-        )?;
+        model::save(&app.data.join("network.json"), &{
+            let mut network: Value = model::load(&app.data.join("network.json"))?;
+            network["tailscale"] = json!(enabled);
+            network
+        })?;
         return Ok(remote_status(&app));
     }
     match action {
@@ -487,8 +645,12 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
                 "Une opération est en cours. Attendez sa fin pour quitter le panneau.".into(),
             );
         }
-        tokio::spawn(async {
+        let cleanup = app.clone();
+        tokio::spawn(async move {
             tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+            if cleanup.remote.enabled.load(Ordering::SeqCst) {
+                let _ = configure_remote(cleanup, false).await;
+            }
             crate::tray::stop();
             tokio::time::sleep(std::time::Duration::from_millis(100)).await;
             std::process::exit(0);
@@ -777,6 +939,7 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
             next.profiles.push(p.clone());
             model::save(&app.data.join("settings.json"), &next)?;
             core.settings = next;
+            core.operations.remove(&p.id);
             return Ok(
                 json!({"message":"Profil enregistré. Aucun fichier de serveur existant n’a été modifié.","profile":p}),
             );
@@ -1494,93 +1657,63 @@ async fn apply_tuning_pending(app: &Shared) {
     }
 }
 fn remote_status(app: &App) -> Value {
-    let mut hosts = app
-        .remote
-        .hosts
-        .read()
-        .map(|h| h.clone())
-        .unwrap_or_default();
-    let primary_remote = app
-        .host
-        .split(':')
-        .next()
-        .and_then(|h| h.parse::<std::net::Ipv4Addr>().ok())
-        .is_some_and(|ip| !ip.is_loopback());
-    if primary_remote && !hosts.contains(&app.host) {
-        hosts.push(app.host.clone());
-    }
-    json!({"enabled":primary_remote||app.remote.enabled.load(Ordering::SeqCst),"urls":hosts.iter().map(|h|format!("http://{h}")).collect::<Vec<_>>(),"message":if hosts.is_empty(){"Aucun accès distant Tailscale actif. Vérifiez Tailscale puis activez l’accès."}else{"Accès distant actif sur Tailscale. La clé du panneau reste obligatoire."}})
+    let cfg = app.remote.https.read().unwrap().clone();
+    json!({"enabled":app.remote.enabled.load(Ordering::SeqCst),"urls":cfg.iter().map(|c|c.url()).collect::<Vec<_>>(),"message":if cfg.is_some(){"HTTPS privé actif via Tailscale. Connectez-vous avec votre compte administrateur."}else{"Accès distant HTTP bloqué. Activez HTTPS privé via Tailscale depuis ce panneau local."}})
 }
 async fn configure_remote(app: Shared, enabled: bool) -> Result<(), String> {
-    if !enabled
-        && app
-            .host
-            .split(':')
-            .next()
-            .and_then(|h| h.parse::<std::net::Ipv4Addr>().ok())
-            .is_some_and(|ip| !ip.is_loopback())
-    {
-        return Err("L’écoute principale est distante via ARK_PANEL_BIND. Relancez avec 127.0.0.1 pour la désactiver.".into());
-    }
     let mut tasks = app.remote.tasks.lock().await;
-    let port = app
-        .host
-        .rsplit_once(':')
-        .and_then(|(_, p)| p.parse::<u16>().ok())
-        .ok_or("Port du panneau invalide.")?;
-    let mut listeners = vec![];
-    let mut hosts = vec![];
-    if enabled {
-        for candidate in crate::connections::candidates()
-            .into_iter()
-            .filter(|a| a["rank"] == 0)
-        {
-            let Some(host) = candidate["host"].as_str() else {
-                continue;
-            };
-            let address: std::net::Ipv4Addr =
-                host.parse().map_err(|_| "Adresse Tailscale invalide.")?;
-            let authority = format!("{address}:{port}");
-            if hosts.contains(&authority) {
-                continue;
-            }
-            if authority != app.host
-                && !app
-                    .remote
-                    .hosts
-                    .read()
-                    .map_err(|e| e.to_string())?
-                    .contains(&authority)
-            {
-                let listener = tokio::net::TcpListener::bind((address, port))
-                    .await
-                    .map_err(|e| format!("Accès Tailscale impossible : {e}"))?;
-                listeners.push(listener);
-            }
-            hosts.push(authority);
-        }
-        if hosts.is_empty() {
-            return Err("Aucune IPv4 Tailscale active. Connectez Tailscale puis réessayez.".into());
-        }
-    }
-    // Keep unchanged listeners on a repeated enable, avoiding a gap for clients.
+    let path = app.data.join("network.json");
+    let mut network: Value = model::load(&path)?;
+    let previous =
+        serde_json::from_value::<crate::remote_https::Config>(network["https"].clone()).ok();
     if !enabled {
+        if let Some(cfg) = &previous {
+            crate::remote_https::disable(cfg).await?;
+        }
         for task in tasks.drain(..) {
             task.abort();
         }
+        *app.remote.https.write().unwrap() = None;
+        app.remote.enabled.store(false, Ordering::SeqCst);
+        return Ok(());
     }
-    *app.remote.hosts.write().map_err(|e| e.to_string())? = hosts;
-    app.remote.enabled.store(enabled, Ordering::SeqCst);
-    for listener in listeners {
-        let service = router(app.clone());
-        tasks.push(tokio::spawn(async move {
-            let _ = axum::serve(
-                listener,
-                service.into_make_service_with_connect_info::<std::net::SocketAddr>(),
-            )
-            .await;
-        }));
+    if app.remote.enabled.load(Ordering::SeqCst) {
+        return Ok(());
     }
+    let preferred = previous.as_ref().map(|c| c.proxy_port).unwrap_or(0);
+    let listener =
+        match tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, preferred)).await {
+            Ok(listener) => listener,
+            Err(_) => tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
+                .await
+                .map_err(|e| e.to_string())?,
+        };
+    let cfg = crate::remote_https::prepare(
+        previous.as_ref(),
+        listener.local_addr().map_err(|e| e.to_string())?.port(),
+    )
+    .await?;
+    // Persist ownership before configuring Serve, so a failed restart can recover the same route.
+    network["https"] = serde_json::to_value(&cfg).map_err(|e| e.to_string())?;
+    network["tailscale"] = json!(true);
+    model::save(&path, &network)?;
+    *app.remote.https.write().unwrap() = Some(cfg.clone());
+    let service = router_ingress(app.clone(), HttpsIngress(true));
+    let task = tokio::spawn(async move {
+        let _ = axum::serve(
+            listener,
+            service.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .await;
+    });
+    if let Err(e) = crate::remote_https::enable(&cfg).await {
+        task.abort();
+        *app.remote.https.write().unwrap() = None;
+        let _ = crate::remote_https::disable(&cfg).await;
+        return Err(e);
+    }
+    tasks.push(task);
+    app.remote.enabled.store(true, Ordering::SeqCst);
     Ok(())
 }
 async fn stop_server(
@@ -1689,6 +1822,54 @@ async fn refresh_health(app: &Shared) {
         app.core.lock().await.health.insert(p.id, health);
     }
 }
+async fn latest_public(app: &Shared, freshness: u64) -> Result<Value, String> {
+    let _guard = app.public_version.lock().await;
+    let path = crate::versions::cache_path(&app.data, "_public_version");
+    let mut latest: Value = model::load(&path)?;
+    if !latest["buildId"].is_string()
+        || crate::now().saturating_sub(latest["checkedAt"].as_u64().unwrap_or(0)) >= freshness
+    {
+        {
+            let mut c = app.core.lock().await;
+            let steam = crate::steamcmd::status(&c.settings.steamcmd, &app.data)["path"]
+                .as_str()
+                .ok_or("SteamCMD introuvable.")?
+                .to_string();
+            c.manager
+                .steam_job("_public_version", "check", &steam, None, false)?;
+        }
+        wait_steam(app, "_public_version").await?;
+        latest = model::load(&path)?;
+    }
+    if !latest["buildId"].is_string() {
+        return Err("Build public non vérifié.".into());
+    }
+    let profiles = app.core.lock().await.settings.profiles.clone();
+    for profile in profiles {
+        model::save(
+            &crate::versions::cache_path(&app.data, &profile.id),
+            &latest,
+        )?;
+    }
+    Ok(latest)
+}
+async fn automatic_versions(app: &Shared) -> Result<(), String> {
+    {
+        let mut c = app.core.lock().await;
+        if c.settings.profiles.is_empty()
+            || app.update_busy.load(Ordering::SeqCst)
+            || app.steam_busy.load(Ordering::SeqCst)
+            || c.manager.any_busy()
+            || c.operations
+                .values()
+                .any(|o| o["running"] == true || o["needsDecision"] == true)
+        {
+            return Ok(());
+        }
+    }
+    latest_public(app, 600).await?;
+    Ok(())
+}
 async fn wait_steam(app: &Shared, id: &str) -> Result<(), String> {
     for _ in 0..7200 {
         let job = app.core.lock().await.manager.job_status(id);
@@ -1711,6 +1892,66 @@ async fn wait_steam(app: &Shared, id: &str) -> Result<(), String> {
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
     }
     Err("Délai SteamCMD dépassé ; serveur conservé à l’arrêt.".into())
+}
+async fn launch_checked(
+    app: &Shared,
+    p: &Profile,
+    decision: Option<(String, Value)>,
+) -> Result<Value, String> {
+    let mut latest = Value::Null;
+    if let Some((choice, build)) = decision {
+        if choice == "update" {
+            let cached: Value = model::load(&crate::versions::cache_path(&app.data, &p.id))?;
+            if cached["buildId"] != build
+                || crate::now().saturating_sub(cached["checkedAt"].as_u64().unwrap_or(0)) > 1800
+            {
+                return Err("Vérification périmée. Relancez le serveur pour obtenir une nouvelle proposition.".into());
+            }
+            {
+                let mut c = app.core.lock().await;
+                let steam = crate::steamcmd::status(&c.settings.steamcmd, &app.data)["path"]
+                    .as_str()
+                    .ok_or("SteamCMD introuvable.")?
+                    .to_string();
+                fs::create_dir_all(&p.directory).map_err(|e| e.to_string())?;
+                c.manager.steam_job(
+                    &p.id,
+                    "update",
+                    &steam,
+                    Some(Path::new(&p.directory)),
+                    false,
+                )?;
+            }
+            wait_steam(app, &p.id).await?;
+            let installed = crate::versions::installed(Path::new(&p.directory));
+            if installed["complete"] != true || installed["buildId"] != build {
+                return Err("Mise à jour non confirmée. Serveur conservé à l’arrêt.".into());
+            }
+        }
+    } else {
+        let check = match latest_public(app, 60).await {
+            Ok(value) => {
+                latest = value;
+                Ok(())
+            }
+            Err(error) => Err(error),
+        };
+        let installed = crate::versions::installed(Path::new(&p.directory));
+        if check.is_err()
+            || installed["complete"] != true
+            || installed["buildId"] != latest["buildId"]
+        {
+            return Ok(
+                json!({"running":false,"kind":"prepareStart","needsDecision":true,"decisionToken":uuid::Uuid::new_v4().to_string(),"checkedBuild":latest["buildId"],"installedBuild":installed["buildId"],"checkError":check.err(),"message":"Choisissez comment lancer ce serveur."}),
+            );
+        }
+    }
+    let mut c = app.core.lock().await;
+    crate::tuning_save::apply(&app.data, p)?;
+    c.manager.start(p)?;
+    Ok(
+        json!({"running":false,"kind":"prepareStart","success":true,"message":"Processus lancé. Vérification automatique de la disponibilité en cours…"}),
+    )
 }
 async fn maintenance(
     app: &Shared,
@@ -1907,6 +2148,7 @@ mod http_tests {
             mods: String::new(),
         };
         let app = Arc::new(App {
+            public_version: Mutex::new(()),
             core: Mutex::new(Core {
                 settings: Settings {
                     profiles: vec![p.clone()],
@@ -2017,6 +2259,7 @@ mod http_tests {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let app = Arc::new(App {
+            public_version: Mutex::new(()),
             core: Mutex::new(Core {
                 settings: Settings::default(),
                 manager: Manager::new(data.clone()).unwrap(),
@@ -2097,6 +2340,124 @@ mod http_tests {
         );
         assert!(authorized(&app, &headers, "127.0.0.1:12345".parse().unwrap()).is_ok());
         assert!(authorized(&app, &headers, "100.64.1.2:12345".parse().unwrap()).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[tokio::test]
+    async fn remote_http_cannot_submit_credentials_or_spoof_https() {
+        let (app, _, root) = fixture();
+        app.remote
+            .hosts
+            .write()
+            .unwrap()
+            .push("100.64.1.2:3080".into());
+        let mut h = HeaderMap::new();
+        h.insert(header::HOST, "100.64.1.2:3080".parse().unwrap());
+        h.insert(header::ORIGIN, "http://100.64.1.2:3080".parse().unwrap());
+        h.insert("x-forwarded-proto", "https".parse().unwrap());
+        h.insert(header::AUTHORIZATION, "Bearer test".parse().unwrap());
+        for action in ["login", "status", "saveAccount"] {
+            let r=api(State(app.clone()),ConnectInfo("100.64.4.5:9999".parse().unwrap()),Extension(HttpsIngress(false)),h.clone(),Json(json!({"action":action,"username":"admin","password":"never-send-real-secrets"}))).await;
+            assert_eq!(r.status(), StatusCode::UPGRADE_REQUIRED);
+        }
+        let r = api(
+            State(app),
+            ConnectInfo("127.0.0.1:9999".parse().unwrap()),
+            Extension(HttpsIngress(false)),
+            h,
+            Json(json!({"action":"login"})),
+        )
+        .await;
+        assert_eq!(
+            r.status(),
+            StatusCode::UPGRADE_REQUIRED,
+            "loopback reverse proxy cannot turn a remote HTTP Host into local setup"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[tokio::test]
+    async fn https_ingress_requires_account_and_issues_transport_bound_secure_cookies() {
+        let (app, _, root) = fixture();
+        *app.remote.https.write().unwrap() = Some(crate::remote_https::Config {
+            dns: "fixture.tailtest.ts.net".into(),
+            port: 443,
+            proxy_port: 12345,
+        });
+        app.auth
+            .save_account("admin".into(), "fixture-long-password".into(), "".into())
+            .await
+            .unwrap();
+        let mut h = HeaderMap::new();
+        h.insert(header::HOST, "fixture.tailtest.ts.net".parse().unwrap());
+        h.insert(
+            header::ORIGIN,
+            "https://fixture.tailtest.ts.net".parse().unwrap(),
+        );
+        h.insert(header::AUTHORIZATION, "Bearer test".parse().unwrap());
+        let peer = "127.0.0.1:9999".parse().unwrap();
+        let r = api(
+            State(app.clone()),
+            ConnectInfo(peer),
+            Extension(HttpsIngress(true)),
+            h.clone(),
+            Json(json!({"action":"status"})),
+        )
+        .await;
+        assert_eq!(
+            r.status(),
+            StatusCode::UNAUTHORIZED,
+            "local bootstrap key forbidden on HTTPS ingress"
+        );
+        let r = api(
+            State(app.clone()),
+            ConnectInfo(peer),
+            Extension(HttpsIngress(true)),
+            h.clone(),
+            Json(json!({"action":"login","username":"admin","password":"fixture-long-password"})),
+        )
+        .await;
+        assert_eq!(r.status(), StatusCode::OK);
+        let cookie = r.headers()[header::SET_COOKIE].to_str().unwrap();
+        assert!(
+            cookie.contains("; Secure")
+                && cookie.contains("HttpOnly")
+                && cookie.contains("SameSite=Strict")
+        );
+        assert!(!app.auth.session(cookie));
+        assert!(app.auth.session_https(cookie));
+        h.insert(header::COOKIE, cookie.parse().unwrap());
+        let r = api(
+            State(app.clone()),
+            ConnectInfo(peer),
+            Extension(HttpsIngress(true)),
+            h.clone(),
+            Json(json!({"action":"authInfo"})),
+        )
+        .await;
+        assert_eq!(r.status(), StatusCode::OK);
+        let r = api(
+            State(app),
+            ConnectInfo("100.64.3.4:9999".parse().unwrap()),
+            Extension(HttpsIngress(true)),
+            h,
+            Json(json!({"action":"authInfo"})),
+        )
+        .await;
+        assert_eq!(r.status(), StatusCode::UNAUTHORIZED);
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[tokio::test]
+    async fn launch_check_failure_requires_explicit_choice_and_tokens_cannot_be_forged() {
+        let (app, p, root) = fixture();
+        let result = launch_checked(&app, &p, None).await.unwrap();
+        assert_eq!(result["needsDecision"], true);
+        assert!(result["checkError"].is_string());
+        app.core
+            .lock()
+            .await
+            .operations
+            .insert(p.id.clone(), result);
+        assert!(dispatch(app.clone(),json!({"action":"launchDecision","id":p.id,"choice":"installed","decisionToken":"wrong"})).await.is_err());
+        assert!(!app.core.lock().await.manager.running(&p.id));
         fs::remove_dir_all(root).unwrap();
     }
 }

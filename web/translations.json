@@ -3138,5 +3138,109 @@
   "Supprimer définitivement les dossiers de jeu et les sauvegardes de ces serveurs ? Cette action est irréversible.": [
     "Permanently delete these servers' game folders and backups? This action cannot be undone.",
     "¿Eliminar definitivamente las carpetas del juego y las copias de estos servidores? Esta acción es irreversible."
+  ],
+  "Paramètres": [
+    "Settings",
+    "Ajustes"
+  ],
+  "Vérification automatique": [
+    "Automatic check",
+    "Comprobación automática"
+  ],
+  "Vérification avant lancement": [
+    "Check before starting",
+    "Comprobación antes del inicio"
+  ],
+  "Comparaison avant lancement": [
+    "Compare before starting",
+    "Comparación antes del inicio"
+  ],
+  "Adresse Tailscale indisponible": [
+    "Tailscale address unavailable",
+    "Dirección Tailscale no disponible"
+  ],
+  "Démarrage en cours…": [
+    "Starting…",
+    "Iniciando…"
+  ],
+  "Disponibilité non confirmée": [
+    "Readiness not confirmed",
+    "Disponibilidad no confirmada"
+  ],
+  "Lancer la version installée": [
+    "Start installed version",
+    "Iniciar versión instalada"
+  ],
+  "Mettre à jour puis lancer": [
+    "Update and start",
+    "Actualizar e iniciar"
+  ],
+  "Mise à jour / installation disponible": [
+    "Update / installation available",
+    "Actualización / instalación disponible"
+  ],
+  "Vérification indisponible": [
+    "Check unavailable",
+    "Comprobación no disponible"
+  ],
+  "Build installé": [
+    "Installed build",
+    "Build instalada"
+  ],
+  "Build public": [
+    "Public build",
+    "Build pública"
+  ],
+  "Réessayer": [
+    "Retry",
+    "Reintentar"
+  ],
+  "Choisissez comment lancer ce serveur.": [
+    "Choose how to start this server.",
+    "Elige cómo iniciar este servidor."
+  ],
+  "Vérification automatique avant lancement…": [
+    "Checking before starting…",
+    "Comprobando antes del inicio…"
+  ],
+  "Mise à jour avant lancement…": [
+    "Updating before starting…",
+    "Actualizando antes del inicio…"
+  ],
+  "Préparation du lancement en arrière-plan.": [
+    "Preparing to start in the background.",
+    "Preparando el inicio en segundo plano."
+  ],
+  "HTTPS requis pour la connexion distante.": [
+    "HTTPS is required for remote sign-in.",
+    "Se requiere HTTPS para el acceso remoto."
+  ],
+  "HTTPS privé actif via Tailscale. Connectez-vous avec votre compte administrateur.": [
+    "Private HTTPS is active through Tailscale. Sign in with your administrator account.",
+    "HTTPS privado activo mediante Tailscale. Inicia sesión con tu cuenta de administrador."
+  ],
+  "Activer HTTPS privé": [
+    "Enable private HTTPS",
+    "Activar HTTPS privado"
+  ],
+  "Accès HTTPS au panneau": [
+    "HTTPS panel access",
+    "Acceso HTTPS al panel"
+  ],
+  "Accès distant HTTP bloqué. Activez HTTPS privé via Tailscale depuis ce panneau local.": [
+    "Remote HTTP access is blocked. Enable private HTTPS through Tailscale from this local panel.",
+    "El acceso HTTP remoto está bloqueado. Activa HTTPS privado mediante Tailscale desde este panel local."
+  ],
+  "Processus lancé. Vérification automatique de la disponibilité en cours…": [
+    "Process started. Checking readiness automatically…",
+    "Proceso iniciado. Comprobando disponibilidad automáticamente…"
+  ],
+  "Activer HTTPS Tailscale": [
+    "Enable Tailscale HTTPS",
+    "Activar HTTPS de Tailscale"
+  ],
+  "Pour l’accès distant, activez HTTPS privé via Tailscale. Utilisez le lien .ts.net affiché ci-dessus. La connexion par mot de passe sur une IP en HTTP est bloquée.": [
+    "For remote access, enable private HTTPS through Tailscale. Use the .ts.net link above. Password sign-in over HTTP to an IP address is blocked.",
+    "Para el acceso remoto, activa HTTPS privado mediante Tailscale. Utiliza el enlace .ts.net de arriba. El inicio de sesión con contraseña mediante HTTP en una IP está bloqueado."
   ]
 }

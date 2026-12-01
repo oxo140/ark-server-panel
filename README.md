@@ -1,6 +1,18 @@
 # ARK Server Panel
 
-### Version 2.4.0 — Paramètres ARK, autosauvegarde et administration RCON
+### Version 2.5.0 — HTTPS privé et gestion des serveurs simplifiée
+
+Les cartes affichent directement `open IP:port`, avec copie de la commande. **Paramètres** ouvre une fenêtre élargie à trois onglets : profil du serveur, **Configuration INI**, et **LOG & more** (statistiques, journaux/RCON, maintenance, sauvegardes, planification). Les champs du profil sont verrouillés pendant l’exécution ; les réglages INI conservent leur enregistrement automatique.
+
+Le build public ASA est vérifié automatiquement, sans téléchargement du jeu, puis partagé entre les profils. Un lancement utilise une vérification datant de moins d’une minute ou relance SteamCMD en arrière-plan. Si une version différente est disponible, choisissez **Lancer la version installée** ou **Mettre à jour puis lancer**. L’installation ne démarre qu’après ce choix. En cas d’échec ou de manifeste incomplet, le serveur reste arrêté. La validation manuelle des fichiers reste accessible dans **LOG & more**.
+
+**Accès distant sécurisé :** sur le PC hôte, ouvrez le panneau local `http://127.0.0.1:3080`, créez votre compte administrateur puis activez **HTTPS privé** dans les paramètres du panneau. Tailscale Serve fournit un lien `https://nom-machine.tailnet.ts.net` (éventuellement avec un port). Tailscale doit être connecté, MagicDNS et les certificats HTTPS autorisés dans l’administration du tailnet. Utilisez ce lien depuis les autres appareils autorisés. Aucun Funnel ni accès Internet public n’est activé. Les autres services Serve sont conservés ; un port libre parmi 443, 8443 et 10000 est choisi.
+
+La connexion par mot de passe et les sessions sont **bloquées sur HTTP distant**, même avec des en-têtes de proxy falsifiés. Le cookie HTTPS utilise `Secure; HttpOnly; SameSite=Strict` et les anciennes sessions HTTP ne sont pas acceptées en HTTPS. La clé du raccourci reste réservée à l’accès local et n’est jamais incluse dans un lien distant. L’activation distante existante migre vers HTTPS au prochain démarrage ; si Tailscale n’est pas prêt, l’accès local reste disponible et l’accès distant échoue sans repli HTTP.
+
+Tests : `cargo test`, `cargo clippy -- -D warnings`, `node tests/server-workspace.cjs`, `node tests/remote-access.cjs`, `node tests/account-access.cjs`, et les tests INI/langues. Les tests de lancement emploient de faux exécutables SteamCMD et ARK ; le test Serve utilise un faux daemon isolé. Aucun téléchargement ARK n’est nécessaire.
+
+### Stockage et corbeille
 
 **Stockage & corbeille** présente les tailles mesurées des serveurs, de leurs sauvegardes et de leurs outils propres au panneau, ainsi que l’espace libre des volumes. Le calcul se lance en arrière-plan, à la demande. Les cartes des serveurs affichent ensuite cette taille. **Mettre à la corbeille** retire le profil de la liste sans déplacer ni supprimer son dossier. Ce dossier reste réservé jusqu’à restauration ou vidage. **Restaurer le serveur** rétablit le profil si ses ports et son dossier sont disponibles.
 
@@ -30,19 +42,19 @@ Les autres PC ouvrent l’adresse Tailscale et saisissent ce compte. Les liens c
 
 Rust conserve un hachage Argon2id salé dans `admin-account.json`, sans mot de passe en clair. La session utilise un cookie opaque `HttpOnly`, `SameSite=Strict`, valable 12 heures. Seul son hachage est conservé dans `auth-sessions.json` ; elle reste valable après mise à jour/redémarrage du panneau. **Déconnexion** révoque la session ; changer le compte révoque toutes les sessions. Les tentatives de connexion sont limitées par IP et globalement, et les calculs Argon2 sont exécutés hors du serveur HTTP avec une concurrence limitée.
 
-L’accès existant reste HTTP dans le tunnel chiffré Tailscale ; cette version n’active pas de certificat HTTPS ou de publication Internet. Le cookie n’utilise donc pas l’attribut `Secure`, qui empêcherait son fonctionnement sur cette adresse HTTP. Les fichiers d’authentification restent dans les données locales, hors du dépôt, des exports de réglages et du contexte Junie.
+L’accès distant utilise désormais HTTPS privé via Tailscale Serve ; voir la procédure en tête du document. Les fichiers d’authentification restent dans les données locales, hors du dépôt, des exports et du contexte Junie.
 
-Test : `node tests/account-access.cjs` vérifie une connexion sur l’IP Tailscale de ce PC avec compte et profils fictifs, la conservation de session, les formulaires web et la révocation au changement de mot de passe.
+Test : `node tests/account-access.cjs` vérifie les comptes fictifs, les sessions locales, les formulaires et la rotation du mot de passe. `node tests/remote-access.cjs` vérifie l’entrée HTTPS avec un faux Tailscale, sans modifier le tailnet.
 
 ### Version 2.2.0 — Arrêt, clusters et accès distant
 
 - **Arrêter proprement** lance une tâche Rust et répond immédiatement à la page. Le panneau envoie `SaveWorld`, puis `DoExit` après authentification RCON ; il confirme l’arrêt en surveillant le processus pendant cinq minutes. Une fermeture de la connexion par `DoExit` n’est plus considérée comme un échec. RCON doit être activé avec un mot de passe administrateur. Si la sauvegarde RCON échoue, le panneau affiche le diagnostic et ne force pas l’arrêt.
 - **Stop forcé** est distinct, avec confirmation de la perte possible de progression non sauvegardée. Windows termine uniquement le processus dont le chemin et l’heure de création correspondent au serveur. Il reste disponible pendant un arrêt propre bloqué, mais pas pendant une sauvegarde, une restauration ou SteamCMD.
 - **Clusters** regroupe les profils de cette machine. Sélectionnez les membres et cochez les transferts d’objets, dinos et personnages (envoi et réception ensemble). Tous les membres concernés doivent être arrêtés lors de l’enregistrement. Le panneau applique les clés `PreventUpload*`, `PreventDownload*` et `noTributeDownloads` dans `GameUserSettings.ini`, avec copies de sécurité et retour arrière si une écriture échoue. Au lancement, les membres partagent `-clusterid`, `-ClusterDirOverride` et le filtrage `-NoTransferFromFiltering`. La politique du cluster est réappliquée au lancement. Les autres réglages restent conservés. Un membre retiré conserve les fichiers de transfert mais ses transferts sont bloqués. Les clusters entre plusieurs hôtes et la migration d’anciens fichiers de transfert ne sont pas gérés. Les transferts réels doivent être vérifiés en jeu ; les restrictions de cartes/mods continuent à s’appliquer. [Paramètres ARK documentés](https://ark.wiki.gg/wiki/Server_configuration).
-- Dans les paramètres, **Accès distant au panneau** permet d’activer une écoute sur les IPv4 Tailscale détectées, en conservant l’adresse locale. La clé d’administration et les contrôles d’origine restent requis. Le lien copié contient la clé : partagez-le uniquement avec les administrateurs du panneau. Le réglage persiste au redémarrage. Tailscale doit être connecté ; le pare-feu et les règles du tailnet peuvent encore limiter les autres appareils. Aucune redirection de port publique n’est créée.
+- Dans les paramètres du panneau local, activez HTTPS privé via Tailscale et copiez le lien `.ts.net`, sans clé. Le compte administrateur est requis à distance. Le pare-feu et les règles du tailnet peuvent limiter l’accès.
 - Junie reçoit une consigne explicite pour répondre dans la langue active de la page (anglais, français ou espagnol), y compris pour les raisons associées aux réglages. Les clés techniques restent inchangées. Une réponse déjà produite conserve sa langue d’origine.
 
-Vérifications isolées : `node tests/lifecycle-clusters.cjs` simule un processus ARK et RCON ; `node tests/remote-access.cjs` teste une adresse Tailscale active de l’hôte, sans démarrer ARK.
+Vérifications isolées : `node tests/lifecycle-clusters.cjs` simule ARK et RCON ; `node tests/remote-access.cjs` simule Serve et contrôle la route HTTPS, sans démarrer ARK.
 
 ### Version 2.1.0 — Assistant Junie
 
@@ -187,17 +199,7 @@ Les règles de pare-feu, les ports éventuellement supplémentaires utilisés pa
 
 ## Accès Tailscale
 
-Par défaut, le panneau écoute uniquement sur `127.0.0.1`. Pour une écoute sur l’adresse Tailscale de la machine :
-
-```powershell
-$env:ARK_PANEL_BIND = '100.101.102.103' # Remplacer par votre propre IP Tailscale
-$env:ARK_PANEL_PORT = '3080'
-& '.\launch.ps1'
-```
-
-Il faut redémarrer le panneau existant pour changer son adresse d’écoute. L’API accepte uniquement la valeur Host correspondant à l’adresse choisie ; utiliser cette IP explicite, pas `localhost` ou un nom MagicDNS. Depuis un autre appareil autorisé du tailnet, ouvrir `http://100.101.102.103:3080` et saisir la clé d’accès. Le programme ne configure pas le pare-feu Windows ni les règles Tailscale. Il n’ouvre aucun port sur la box.
-
-L’API exige une clé d’accès et contrôle l’en-tête Host et les origines des requêtes. La clé est générée localement dans `%LOCALAPPDATA%\ArkServerPanel\access-key.txt`. Le raccourci l’insère dans le fragment d’URL ; l’interface l’enlève immédiatement de la barre d’adresse et la conserve dans la session du navigateur. Ne pas partager cette clé. La V1 utilise un compte administrateur commun et HTTP sur loopback ou Tailscale, sans gestion multiutilisateur ni TLS applicatif.
+Utilisez **HTTPS privé** depuis les paramètres locaux, selon la procédure de la version 2.5.0 ci-dessus. `ARK_PANEL_BIND` reste compatible avec les anciennes installations pour le contrôle de démarrage, mais n’autorise plus une connexion distante par mot de passe en HTTP. Le raccourci ouvre toujours l’adresse locale.
 
 ## GitHub et mises à jour
 
@@ -283,7 +285,7 @@ La vérification de version ASA ne télécharge pas les fichiers du serveur. La 
 
 La carte du serveur affiche sa progression SteamCMD. **☆ Favori** conserve un favori dans le panneau ; les favoris passent en premier et un filtre est disponible dans Serveurs. Ces favoris ne sont pas écrits dans Steam ni dans le jeu.
 
-**Connexion directe / IP** propose les adresses de la machine hôte, notamment Tailscale si présent. Choisissez l’adresse accessible depuis le PC du joueur puis enregistrez-la. Le panneau ajoute le port de jeu du profil, jamais le port RCON. 127.0.0.1 désigne uniquement la machine sur laquelle tourne le jeu ; aucun service externe n’est interrogé pour deviner une IP publique.
+La commande `open IP:port` est affichée sous le port de jeu de chaque carte et peut être copiée. L’adresse Tailscale détectée est proposée par défaut ; le port RCON ne sert jamais à rejoindre le jeu.
 
 **Rejoindre** envoie au Steam du PC qui ouvre la page un lancement de l’application ASA 2399830 avec -ExecCmds="open IP:port". Cela s’appuie sur les arguments de console Unreal ; le lancement et l’adhésion automatique au serveur dépendent du client ASA et ne constituent pas une vérification de joignabilité. En secours, copiez open IP:port depuis le dialogue et collez-le dans la console ASA après activation de l’accès console dans le jeu. La connexion réelle, les mods et les serveurs protégés par mot de passe doivent être vérifiés en jeu.
 

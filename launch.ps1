@@ -66,7 +66,7 @@ try {
     try { $health = Invoke-RestMethod -Uri "http://${panelBind}:${panelPort}/health" -TimeoutSec 2; $alreadyRunning = $health.ok -eq $true } catch { }
     if ($alreadyRunning) {
         $accessKey = (Get-Content -LiteralPath (Join-Path $panelData 'access-key.txt') -Raw).Trim()
-        if ($env:ARK_PANEL_NO_BROWSER -ne '1') { Start-Process "http://${panelBind}:${panelPort}/#$accessKey" }
+        if ($env:ARK_PANEL_NO_BROWSER -ne '1') { Start-Process "http://127.0.0.1:${panelPort}/#$accessKey" }
     } else {
         Start-Process -FilePath $panelExecutable -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -RedirectStandardOutput (Join-Path $panelData 'launcher.log') -RedirectStandardError (Join-Path $panelData 'launcher-error.log')
     }

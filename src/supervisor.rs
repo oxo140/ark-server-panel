@@ -120,7 +120,7 @@ pub async fn supervise() -> Result<(), String> {
             )?;
         }
         let token = fs::read_to_string(dir.join("access-key.txt")).map_err(|e| e.to_string())?;
-        let url = format!("http://{bind}:{port}/#{}", token.trim());
+        let url = format!("http://127.0.0.1:{port}/#{}", token.trim());
         println!("Panneau prêt : http://{bind}:{port}/");
         if std::env::var("ARK_PANEL_NO_BROWSER").is_err()
             && !std::env::args().any(|a| a == "--background")

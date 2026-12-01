@@ -12,6 +12,7 @@ mod model;
 mod progress;
 mod rcon;
 mod readiness;
+mod remote_https;
 mod schedule;
 mod server;
 mod simulation;
