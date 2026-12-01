@@ -3242,5 +3242,21 @@
   "Pour l’accès distant, activez HTTPS privé via Tailscale. Utilisez le lien .ts.net affiché ci-dessus. La connexion par mot de passe sur une IP en HTTP est bloquée.": [
     "For remote access, enable private HTTPS through Tailscale. Use the .ts.net link above. Password sign-in over HTTP to an IP address is blocked.",
     "Para el acceso remoto, activa HTTPS privado mediante Tailscale. Utiliza el enlace .ts.net de arriba. El inicio de sesión con contraseña mediante HTTP en una IP está bloqueado."
+  ],
+  "Pioche métal 200 % à ×1 : coups": [
+    "200% metal pick at ×1: hits",
+    "Pico de metal al 200 % a ×1: golpes"
+  ],
+  "Pioche métal 200 % à ×1 : ressources": [
+    "200% metal pick at ×1: resources",
+    "Pico de metal al 200 % a ×1: recursos"
+  ],
+  "Pioche métal légendaire à 200 % : exemple initial fictif de 10 coups / 100 ressources à ×1. Entrez vos mesures avec cette pioche sur le même rocher. Ces références servent uniquement au calcul et ne modifient pas les INI.": [
+    "Legendary metal pick at 200%: fictional initial example of 10 hits / 100 resources at ×1. Enter measurements with this pick on the same rock. References affect calculations only, not INI files.",
+    "Pico de metal legendario al 200 %: ejemplo inicial ficticio de 10 golpes / 100 recursos a ×1. Introduce mediciones con este pico en la misma roca. Las referencias solo afectan al cálculo, no a los INI."
+  ],
+  "Les réglages guidés s’enregistrent automatiquement après modification. Attendez « Tous les réglages sont enregistrés » avant de fermer l’onglet du navigateur. Serveur actif : ils sont conservés dans le panneau puis appliqués après son arrêt. En édition texte INI, utilisez Enregistrer.": [
+    "Guided settings save automatically after editing. Wait for “All settings are saved” before closing the browser tab. While the server is running, changes are stored in the panel and applied after it stops. In raw INI mode, use Save.",
+    "Los ajustes guiados se guardan automáticamente al modificarlos. Espera a «Todos los ajustes están guardados» antes de cerrar la pestaña. Con el servidor activo, se guardan en el panel y se aplican cuando se detiene. En modo INI de texto, utiliza Guardar."
   ]
 }

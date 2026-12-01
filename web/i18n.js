@@ -18,7 +18,7 @@ if(node.nodeType===1){for(const name of ['title','placeholder','aria-label','alt
 for(const child of [...node.childNodes])visit(child);
 }
 function apply(){document.documentElement.lang=language;visit(document.body);const select=document.querySelector('#panel-language');if(select&&select.value!==language)select.value=language;}
-function setLanguage(next){if(!languages.includes(next))return;language=next;localStorage.setItem('ark-language',next);apply();}
+function setLanguage(next){if(!languages.includes(next))return;const changed=next!==language;language=next;localStorage.setItem('ark-language',next);apply();if(changed)window.dispatchEvent(new CustomEvent('ark-language-changed'));}
 const observer=new MutationObserver(records=>{for(const record of records){if(record.type==='characterData')visit(record.target);else if(record.type==='attributes')visit(record.target);else for(const node of record.addedNodes)visit(node);}});
 observer.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['title','placeholder','aria-label','alt']});
 const confirm=window.confirm.bind(window);window.confirm=message=>confirm(translate(message));

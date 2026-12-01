@@ -1,5 +1,11 @@
 # ARK Server Panel
 
+### Version 2.5.1 — Exemples des réglages
+
+Les exemples se recalculent sous les curseurs, en anglais, français ou espagnol : récolte avec pioche métal à 200 %, imprégnation Rex, agriculture, jour/nuit, survie et piles d’objets. Les scénarios de temps et de récolte indiquent leur référence illustrative : ce ne sont pas des mesures universelles du jeu. Pour la pioche, remplacez les 10 coups / 100 ressources fictifs par vos mesures avec cette pioche à 200 % sur le même rocher. Les références de calcul ne changent aucun INI.
+
+Les curseurs sont enregistrés après 650 ms sans modification. Attendez **Tous les réglages sont enregistrés** avant de fermer l’onglet du navigateur. Le bouton de fermeture de la fenêtre de configuration termine l’enregistrement en attente ; une fermeture immédiate du navigateur ou une coupure réseau ne peut pas garantir la livraison. Avec un serveur actif, les réglages sont conservés dans le panneau et appliqués après son arrêt. Les brouillons Junie et l’édition texte INI gardent leur validation explicite.
+
 ### Version 2.5.0 — HTTPS privé et gestion des serveurs simplifiée
 
 Les cartes affichent directement `open IP:port`, avec copie de la commande. **Paramètres** ouvre une fenêtre élargie à trois onglets : profil du serveur, **Configuration INI**, et **LOG & more** (statistiques, journaux/RCON, maintenance, sauvegardes, planification). Les champs du profil sont verrouillés pendant l’exécution ; les réglages INI conservent leur enregistrement automatique.

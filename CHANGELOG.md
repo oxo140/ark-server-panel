@@ -1,5 +1,12 @@
 # Modifications
 
+## 2.5.1 — 1 décembre 2026
+
+- Exemples sous les curseurs pour une pioche métal légendaire à 200 %, les dégâts de récolte des dinos et la qualité du butin ; références fictives explicitement signalées et calibrables sans toucher aux INI.
+- Exemples d’imprégnation du Rex : bonus des statistiques, délai de grâce et perte après retard, en complément du calendrier et de l’alerte 100 % existants.
+- Scénarios recalculés pour la ponte, les cultures, le cycle jour/nuit combiné, la faim, la soif, l’endurance, la régénération, le poids, les volants et les piles d’objets.
+- Exemples anglais/français/espagnol, actualisés au changement de langue ; rappel de l’enregistrement automatique des curseurs et du bouton Enregistrer en édition texte.
+
 ## 2.5.0 — 1 décembre 2026
 
 - Accès distant HTTPS privé via Tailscale Serve et certificat reconnu ; les mots de passe et sessions sont refusés sur HTTP distant. Cookies HTTPS `Secure`, `HttpOnly`, `SameSite=Strict`, séparés des sessions locales. Aucun Funnel ni ouverture publique.

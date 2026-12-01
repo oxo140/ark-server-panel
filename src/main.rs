@@ -5,6 +5,7 @@ mod cluster;
 mod config;
 mod connections;
 mod console;
+mod examples;
 mod junie;
 mod manager;
 mod metrics;
