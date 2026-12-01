@@ -23,6 +23,7 @@ mod supervisor;
 mod tailscale;
 mod trash;
 mod tray;
+mod tuning_copy;
 mod tuning_save;
 mod updates;
 mod versions;

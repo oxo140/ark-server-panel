@@ -1,5 +1,12 @@
 # Modifications
 
+## 2.5.2 — 1 décembre 2026
+
+- Bouton « Copier vers un autre serveur » à droite d’Édition texte INI, avec sélection du destinataire, aperçu des différences et confirmation.
+- Copie des réglages guidés, valeurs par défaut et changements source en attente inclus. Identité, ports, carte, mods, secrets et clés INI inconnues du destinataire préservés.
+- Application immédiate avec sauvegarde des INI si le destinataire est arrêté ; mise en attente persistante jusqu’à son arrêt s’il est actif ou occupé, sans interruption automatique.
+- Copie refusée si les réglages ont changé depuis l’aperçu. Interface anglais, français et espagnol ; tests avec deux profils et un processus fictifs.
+
 ## 2.5.1 — 1 décembre 2026
 
 - Exemples sous les curseurs pour une pioche métal légendaire à 200 %, les dégâts de récolte des dinos et la qualité du butin ; références fictives explicitement signalées et calibrables sans toucher aux INI.

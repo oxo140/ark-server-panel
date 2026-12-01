@@ -300,6 +300,7 @@ fn router_ingress(app: Shared, ingress: HttpsIngress) -> Router {
         .route("/i18n.js",get(||async{secure(format!("window.ARK_TRANSLATIONS={};\n{}",include_str!("../web/translations.json"),include_str!("../web/i18n.js")),Some("application/javascript; charset=utf-8"))}))
         .route("/tailscale-qr.svg",get(||async{secure(crate::tailscale::download_qr(),Some("image/svg+xml; charset=utf-8"))}))
         .route("/",get(||async{secure(Html(include_str!("../web/index.html")),None)}))
+        .route("/transfer.js",get(||async{secure(include_str!("../web/transfer.js"),Some("application/javascript; charset=utf-8"))}))
         .route("/app.js",get(||async{secure(include_str!("../web/app.js"),Some("application/javascript; charset=utf-8"))}))
         .route("/history.js",get(||async{secure(include_str!("../web/history.js"),Some("application/javascript; charset=utf-8"))}))
         .route("/style.css",get(||async{secure(include_str!("../web/style.css"),Some("text/css; charset=utf-8"))}))
@@ -1231,6 +1232,35 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
             );
         }
 
+        if action == "previewCopyTuning" || action == "copyTuning" {
+            let target = profile(&core, field(&input, "targetId")?)?;
+            let copy = crate::tuning_copy::prepare(&app.data, &p, &target)?;
+            core.manager.discover(&target);
+            let defer = core.manager.running(&target.id)
+                || core.manager.busy(&target.id)
+                || core
+                    .operations
+                    .get(&target.id)
+                    .is_some_and(|o| o["running"] == true);
+            if action == "previewCopyTuning" {
+                let mut preview = copy.preview;
+                preview["deferred"] = json!(defer);
+                return Ok(preview);
+            }
+            if field(&input, "token")? != copy.token {
+                return Err("Les réglages ont changé depuis l’aperçu. Rechargez la copie avant de confirmer.".into());
+            }
+            if copy.preview["count"] == 0 {
+                return Ok(
+                    json!({"message":"Les réglages sont déjà identiques.","deferred":false}),
+                );
+            }
+            let result =
+                crate::tuning_save::save(&app.data, &target, &copy.revision, &copy.changes, defer)?;
+            return Ok(
+                json!({"message":result["message"],"deferred":defer,"count":copy.preview["count"]}),
+            );
+        }
         if action == "exportTuning" {
             let tuning = crate::tuning_save::read(&app.data, &p)?;
             let values: serde_json::Map<String, Value> = tuning["fields"]
@@ -2246,6 +2276,59 @@ mod http_tests {
             dispatch(
                 app,
                 json!({"action":"importTuning","id":p.id,"preset":exported,"hashes":read["hashes"]})
+            )
+            .await
+            .is_err()
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[tokio::test]
+    async fn direct_tuning_copy_resets_defaults_preserves_secrets_and_rejects_stale_review() {
+        let (app, source, root) = fixture();
+        let mut target = source.clone();
+        target.id = uuid::Uuid::new_v4().to_string();
+        target.name = "Target".into();
+        target.directory = root.join("target").to_string_lossy().into();
+        target.game_port += 10;
+        target.rcon_port += 10;
+        app.core.lock().await.settings.profiles.push(target.clone());
+        let source_ini = model::ini_path(&source, "GameUserSettings.ini").unwrap();
+        let target_ini = model::ini_path(&target, "GameUserSettings.ini").unwrap();
+        model::save_bytes(
+            &source_ini,
+            b"[ServerSettings]\nServerAdminPassword=source-secret\nXPMultiplier=3\n",
+        )
+        .unwrap();
+        model::save_bytes(&target_ini,b"[ServerSettings]\nServerAdminPassword=target-secret\nRCONPort=29999\nTamingSpeedMultiplier=9\nUnknown=preserve\n").unwrap();
+        let preview = dispatch(
+            app.clone(),
+            json!({"action":"previewCopyTuning","id":source.id,"targetId":target.id}),
+        )
+        .await
+        .unwrap();
+        assert!(!preview.to_string().contains("secret"));
+        assert!(
+            preview["differences"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|d| d["key"] == "TamingSpeedMultiplier" && d["after"] == 1.)
+        );
+        dispatch(app.clone(),json!({"action":"copyTuning","id":source.id,"targetId":target.id,"token":preview["token"]})).await.unwrap();
+        let text = fs::read_to_string(&target_ini).unwrap();
+        assert!(
+            text.contains("ServerAdminPassword=target-secret")
+                && text.contains("RCONPort=29999")
+                && text.contains("Unknown=preserve")
+                && text.contains("XPMultiplier=3")
+                && text.contains("TamingSpeedMultiplier=1")
+        );
+        assert!(!text.contains("source-secret"));
+        assert!(dispatch(app.clone(),json!({"action":"copyTuning","id":source.id,"targetId":target.id,"token":preview["token"]})).await.is_err());
+        assert!(
+            dispatch(
+                app,
+                json!({"action":"previewCopyTuning","id":source.id,"targetId":source.id})
             )
             .await
             .is_err()

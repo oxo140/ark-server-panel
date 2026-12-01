@@ -3258,5 +3258,93 @@
   "Les réglages guidés s’enregistrent automatiquement après modification. Attendez « Tous les réglages sont enregistrés » avant de fermer l’onglet du navigateur. Serveur actif : ils sont conservés dans le panneau puis appliqués après son arrêt. En édition texte INI, utilisez Enregistrer.": [
     "Guided settings save automatically after editing. Wait for “All settings are saved” before closing the browser tab. While the server is running, changes are stored in the panel and applied after it stops. In raw INI mode, use Save.",
     "Los ajustes guiados se guardan automáticamente al modificarlos. Espera a «Todos los ajustes están guardados» antes de cerrar la pestaña. Con el servidor activo, se guardan en el panel y se aplican cuando se detiene. En modo INI de texto, utiliza Guardar."
+  ],
+  "Copier vers un autre serveur": [
+    "Copy to another server",
+    "Copiar a otro servidor"
+  ],
+  "Copier la configuration vers un autre serveur": [
+    "Copy configuration to another server",
+    "Copiar la configuración a otro servidor"
+  ],
+  "Serveur source": [
+    "Source server",
+    "Servidor de origen"
+  ],
+  "Serveur destinataire": [
+    "Destination server",
+    "Servidor de destino"
+  ],
+  "Choisir le serveur destinataire": [
+    "Choose destination server",
+    "Elegir servidor de destino"
+  ],
+  "Copie les réglages guidés enregistrés, y compris les valeurs par défaut et les modifications en attente. Le nom, la carte, les dossiers, les ports, les mods, les mots de passe et les réglages INI inconnus du destinataire sont conservés.": [
+    "Copies saved guided settings, including defaults and pending changes. The destination’s name, map, folders, ports, mods, passwords and unknown INI settings are preserved.",
+    "Copia los ajustes guiados guardados, incluidos los valores predeterminados y los cambios pendientes. Se conservan el nombre, mapa, carpetas, puertos, mods, contraseñas y ajustes INI desconocidos del destino."
+  ],
+  "Serveur destinataire actif ou occupé : copie enregistrée dans le panneau, application automatique après son arrêt. Aucun serveur ne sera arrêté.": [
+    "Destination running or busy: the copy is saved in the panel and applied automatically after it stops. No server will be stopped.",
+    "Destino activo u ocupado: la copia se guarda en el panel y se aplica automáticamente cuando se detenga. No se detendrá ningún servidor."
+  ],
+  "Serveur destinataire arrêté : application immédiate avec copie de sécurité des INI précédents.": [
+    "Destination stopped: apply immediately and back up the previous INI files.",
+    "Destino detenido: aplicación inmediata con copia de seguridad de los INI anteriores."
+  ],
+  "réglages différents": [
+    "different settings",
+    "ajustes diferentes"
+  ],
+  "Voir les réglages remplacés": [
+    "Review replaced settings",
+    "Ver los ajustes reemplazados"
+  ],
+  "Confirmer la copie des réglages": [
+    "Confirm settings copy",
+    "Confirmar copia de ajustes"
+  ],
+  "Vérifiez les changements puis confirmez la copie.": [
+    "Review the changes, then confirm the copy.",
+    "Revisa los cambios y confirma la copia."
+  ],
+  "Les réglages sont déjà identiques.": [
+    "Settings are already identical.",
+    "Los ajustes ya son idénticos."
+  ],
+  "Choisissez le serveur destinataire pour afficher les différences.": [
+    "Choose the destination server to review differences.",
+    "Elige el servidor de destino para ver las diferencias."
+  ],
+  "Ajoutez un autre serveur au panneau pour copier les réglages.": [
+    "Add another server to the panel to copy settings.",
+    "Añade otro servidor al panel para copiar los ajustes."
+  ],
+  "Copie enregistrée. Les réglages seront appliqués après l’arrêt du serveur destinataire.": [
+    "Copy saved. Settings will be applied after the destination server stops.",
+    "Copia guardada. Los ajustes se aplicarán cuando se detenga el servidor de destino."
+  ],
+  "Réglages copiés vers le serveur destinataire.": [
+    "Settings copied to the destination server.",
+    "Ajustes copiados al servidor de destino."
+  ],
+  "Les réglages ont changé depuis l’aperçu. Rechargez la copie avant de confirmer.": [
+    "Settings changed since the preview. Reload the copy before confirming.",
+    "Los ajustes cambiaron desde la vista previa. Vuelve a cargar la copia antes de confirmar."
+  ],
+  "Attendez la fin de l’enregistrement avant de copier.": [
+    "Wait for saving to finish before copying.",
+    "Espera a que termine el guardado antes de copiar."
+  ],
+  "Enregistrez les brouillons avant de copier les réglages.": [
+    "Save drafts before copying settings.",
+    "Guarda los borradores antes de copiar los ajustes."
+  ],
+  "Sélectionnez un serveur source.": [
+    "Select a source server.",
+    "Selecciona un servidor de origen."
+  ],
+  "Actualiser l’aperçu": [
+    "Refresh preview",
+    "Actualizar vista previa"
   ]
 }

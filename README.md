@@ -1,5 +1,11 @@
 # ARK Server Panel
 
+### Version 2.5.2 — Copie entre serveurs
+
+Dans **Configuration INI**, le bouton **Copier vers un autre serveur**, à droite d’**Édition texte INI**, permet de choisir le destinataire et de vérifier les différences avant confirmation. Il copie les réglages guidés enregistrés, y compris les valeurs par défaut et les changements source en attente. L’identité du destinataire (nom, carte, dossiers, ports, mods), ses mots de passe et les réglages INI inconnus sont conservés. Une modification concurrente invalide l’aperçu.
+
+Le destinataire arrêté reçoit les réglages immédiatement, avec sauvegarde des INI précédents. Pour un serveur actif ou occupé, la copie est enregistrée dans le panneau puis appliquée automatiquement après son arrêt ; aucun serveur n’est interrompu par la copie. Pour transférer vers une autre installation du panneau, l’export/import JSON existant reste disponible. Test isolé : `node tests/tuning-copy.cjs`.
+
 ### Version 2.5.1 — Exemples des réglages
 
 Les exemples se recalculent sous les curseurs, en anglais, français ou espagnol : récolte avec pioche métal à 200 %, imprégnation Rex, agriculture, jour/nuit, survie et piles d’objets. Les scénarios de temps et de récolte indiquent leur référence illustrative : ce ne sont pas des mesures universelles du jeu. Pour la pioche, remplacez les 10 coups / 100 ressources fictifs par vos mesures avec cette pioche à 200 % sur le même rocher. Les références de calcul ne changent aucun INI.
