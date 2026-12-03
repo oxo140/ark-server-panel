@@ -215,7 +215,8 @@ fn calculate(map: &str, v: &Map<String, Value>, refs: &Value) -> Value {
         )),
     );
     tips.insert("PerLevelStatsMultiplier_DinoTamed[1]".into(),json!(format!("Rex avec {rex_stamina:.0} endurance à l’apprivoisement : +{rex_gain:.1} par point investi. Le total d’un Rex 150 varie selon la répartition aléatoire de ses points.")));
-    let localized = crate::examples::calculate(v, care, hits, yield_base);
+    let mut localized = crate::examples::calculate(v, care, hits, yield_base);
+    localized.extend(crate::stat_examples::calculate(v, refs));
     for (key, value) in &localized {
         if let Some(fr) = value["fr"].as_str() {
             tips.insert(key.clone(), json!(fr));

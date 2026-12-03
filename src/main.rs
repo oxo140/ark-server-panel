@@ -18,6 +18,7 @@ mod schedule;
 mod server;
 mod simulation;
 mod startup;
+mod stat_examples;
 mod steamcmd;
 mod supervisor;
 mod tailscale;

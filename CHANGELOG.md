@@ -1,5 +1,12 @@
 # Modifications
 
+## 2.6.2 — 3 décembre 2026
+
+- Exemples dynamiques pour toutes les statistiques par point : joueur, dinos sauvages, dinos apprivoisés, bonus additifs et bonus d’efficacité. Unités adaptées : valeurs absolues, points de pourcentage et pourcentage de la référence avant niveaux investis.
+- Références Rex modifiables par statistique ; distinction vitesse sauvage sans effet, progression en vitesse ASA et fortitude (sans réduction directe des dégâts). Prise en compte des valeurs natives différentes pour santé/mêlée apprivoisées et des bonus solo ; avertissement du repli possible de la valeur zéro.
+- Exemples de dégâts reçus séparés de la fortitude, traductions anglais/français/espagnol.
+
+
 ## 2.6.1 — 3 décembre 2026
 
 - Retour de l’enregistrement automatique des curseurs et cases, avec délai court et protection des modifications concurrentes. Fermeture de la fenêtre du serveur après enregistrement ; proposition Junie et restauration toujours vérifiées avant confirmation.

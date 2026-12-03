@@ -1,5 +1,14 @@
 # ARK Server Panel
 
+### Version 2.6.2 — Exemples par statistique
+
+Chaque réglage par point affiche son propre exemple dynamique : joueur, Rex sauvage, Rex apprivoisé et bonus uniques d’apprivoisement. Les unités distinguent les points absolus, les points de pourcentage et les gains calculés sur la valeur fixe avant les niveaux investis. Les références du Rex sont modifiables uniquement pour le calcul ; elles ne sont pas lues sur les dinos du serveur et ne modifient pas les INI.
+
+La fortitude est distinguée de la réduction des dégâts ; la vitesse nécessite les options ASA correspondantes. Les points sauvages de vitesse du Rex et son bonus d’efficacité en santé n’ont pas d’effet natif. Les coefficients santé/mêlée apprivoisées utilisent directement les valeurs INI, et les bonus solo natifs sont inclus lorsqu’ils sont activés. Les mods, traits et effets temporaires peuvent changer les résultats.
+
+Sources des coefficients : [données extraites ARK Smart Breeding](https://github.com/cadon/ARKStatsExtractor/blob/dev/ARKBreedingStats/json/values/values.json), [formule des statistiques](https://ark.wiki.gg/wiki/Creature_stats_calculation), [vitesse](https://ark.wiki.gg/wiki/Movement_Speed), [fortitude](https://ark.wiki.gg/wiki/Fortitude).
+
+
 ### Version 2.6.1 — Enregistrement automatique et sauvegardes quotidiennes
 
 Les curseurs et cases des réglages guidés sont enregistrés automatiquement après une courte pause. Attendez **Tous les réglages sont enregistrés** avant de fermer le navigateur. Le bouton **Enregistrer maintenant** permet de terminer sans attendre. Un serveur actif conserve les modifications en attente, appliquées aux fichiers après son arrêt. Les propositions Junie et restaurations gardent un aperçu et une confirmation ; l’éditeur texte INI et le mot de passe administrateur conservent leurs boutons explicites.

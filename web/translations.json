@@ -3658,5 +3658,37 @@
   "Vitesse joueur et volants : enregistrement automatique.": [
     "Player and flyer speed: saving automatically.",
     "Velocidad de jugador y voladores: guardado automático."
+  ],
+  "Le gain dépend de la statistique et du type de point. L’exemple ci-dessous détaille le résultat avec vos réglages.": [
+    "The gain depends on the stat and point type. The example below shows the result with your settings.",
+    "La ganancia depende de la estadística y del tipo de punto. El ejemplo inferior muestra el resultado con tus ajustes."
+  ],
+  "Fortitude — joueur": [
+    "Fortitude — player",
+    "Fortaleza — jugador"
+  ],
+  "Santé du Rex avant niveaux investis": [
+    "Rex health before invested levels",
+    "Salud del Rex antes de invertir niveles"
+  ],
+  "Oxygène du Rex avant niveaux investis": [
+    "Rex oxygen before invested levels",
+    "Oxígeno del Rex antes de invertir niveles"
+  ],
+  "Nourriture du Rex avant niveaux investis": [
+    "Rex food before invested levels",
+    "Comida del Rex antes de invertir niveles"
+  ],
+  "Poids du Rex avant niveaux investis": [
+    "Rex weight before invested levels",
+    "Peso del Rex antes de invertir niveles"
+  ],
+  "Mêlée du Rex avant niveaux investis (%)": [
+    "Rex melee before invested levels (%)",
+    "Daño del Rex antes de invertir niveles (%)"
+  ],
+  "Vitesse du Rex avant niveaux investis (%)": [
+    "Rex speed before invested levels (%)",
+    "Velocidad del Rex antes de invertir niveles (%)"
   ]
 }
