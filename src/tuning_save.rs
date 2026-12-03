@@ -104,6 +104,7 @@ pub fn save(
     defer: bool,
 ) -> Result<Value, String> {
     let current = read(data, p)?;
+    crate::tuning_history::recover(data, p, &current)?;
     if let Some(e) = current["pendingError"].as_str() {
         return Err(e.into());
     }
@@ -128,6 +129,19 @@ pub fn save(
         }
         return Err("Les réglages ont changé ailleurs. Rechargez avant de continuer.".into());
     }
+    let history = crate::tuning_history::begin(data, p, &current, changes)?;
+    if history.is_none()
+        && changes.as_object().unwrap().keys().all(|key| {
+            current["fields"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|f| f["key"] == *key)
+                .is_some_and(|f| f["warning"].is_null())
+        })
+    {
+        return Ok(json!({"tuning":current,"message":"Réglages déjà enregistrés."}));
+    }
     let mut waiting = pending(data, p)?.unwrap_or(Pending {
         profile: fingerprint(p),
         hashes: current["hashes"].clone(),
@@ -135,14 +149,24 @@ pub fn save(
         error: None,
     });
     waiting.changes.extend(changes.as_object().unwrap().clone());
-    if defer {
-        model::save(&path(data, p), &Some(waiting))?;
-    } else {
-        config::save(p, &current["hashes"], &json!(waiting.changes))?;
-        discard(data, p)?;
+    let saved = (|| {
+        if defer {
+            model::save(&path(data, p), &Some(waiting))?;
+        } else {
+            config::save(p, &current["hashes"], &json!(waiting.changes))?;
+            discard(data, p)?;
+        }
+        Ok::<(), String>(())
+    })();
+    if let Err(error) = saved {
+        if let Ok(now) = read(data, p) {
+            let _ = crate::tuning_history::recover(data, p, &now);
+        }
+        return Err(error);
     }
+    crate::tuning_history::complete(data, p, history)?;
     Ok(
-        json!({"tuning":read(data,p)?,"message":if defer{"Réglages enregistrés en attente. Application automatique dès que le serveur est arrêté."}else{"Réglages enregistrés automatiquement."}}),
+        json!({"tuning":read(data,p)?,"message":if defer{"Changements confirmés en attente. Application après l’arrêt du serveur."}else{"Changements confirmés et enregistrés."}}),
     )
 }
 pub fn apply(data: &Path, p: &Profile) -> Result<(), String> {

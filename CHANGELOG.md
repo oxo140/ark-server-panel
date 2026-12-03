@@ -1,5 +1,14 @@
 # Modifications
 
+## 2.6.0 — 3 décembre 2026
+
+- Suppression des cartes Solo/Duo et de l’autosauvegarde des curseurs : les modifications restent en brouillon, puis un aperçu et une confirmation sont requis. Les anciennes requêtes d’autosauvegarde sont refusées.
+- Profils de réglages nommés : création, chargement en brouillon, remplacement et suppression. Chargement sans application implicite ; secrets et identité des serveurs exclus.
+- Historique persistant des dix dernières validations de chaque serveur, avec restauration préparée puis confirmée. Inclut copies/imports et modifications de réglages guidés effectuées en INI ; secrets, ports et clés inconnues ne sont pas restaurés. Un journal préalable protège la récupération après interruption.
+- Administration ARK déplacée dans Paramètres, à droite des mods sous les ports ; mot de passe masqué, conservation si le champ reste vide, enregistrement explicite.
+- RCON préparé automatiquement avant chaque lancement : activation, port du profil et conservation du mot de passe existant, ou génération d’un secret local s’il manque. Un serveur déjà lancé sans RCON nécessite un redémarrage ; aucun arrêt forcé implicite.
+- Bouton « Tout mettre à jour » à gauche d’« Ajouter un serveur » lorsque des builds diffèrent. Aperçu, confirmation, sauvegarde/arrêt propre des serveurs actifs puis relancement après vérification ; serveurs arrêtés maintenus arrêtés. Serveurs occupés ou actifs sans RCON ignorés, erreurs isolées sans forcer l’arrêt.
+
 ## 2.5.2 — 1 décembre 2026
 
 - Bouton « Copier vers un autre serveur » à droite d’Édition texte INI, avec sélection du destinataire, aperçu des différences et confirmation.

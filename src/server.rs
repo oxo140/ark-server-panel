@@ -33,6 +33,8 @@ pub struct Core {
     health: HashMap<String, Value>,
 }
 pub struct App {
+    bulk: Mutex<Value>,
+    bulk_busy: AtomicBool,
     public_version: Mutex<()>,
     auth: Arc<crate::auth::Auth>,
     remote: RemoteAccess,
@@ -300,6 +302,8 @@ fn router_ingress(app: Shared, ingress: HttpsIngress) -> Router {
         .route("/i18n.js",get(||async{secure(format!("window.ARK_TRANSLATIONS={};\n{}",include_str!("../web/translations.json"),include_str!("../web/i18n.js")),Some("application/javascript; charset=utf-8"))}))
         .route("/tailscale-qr.svg",get(||async{secure(crate::tailscale::download_qr(),Some("image/svg+xml; charset=utf-8"))}))
         .route("/",get(||async{secure(Html(include_str!("../web/index.html")),None)}))
+        .route("/bulk.js",get(||async{secure(include_str!("../web/bulk.js"),Some("application/javascript; charset=utf-8"))}))
+        .route("/library.js",get(||async{secure(include_str!("../web/library.js"),Some("application/javascript; charset=utf-8"))}))
         .route("/transfer.js",get(||async{secure(include_str!("../web/transfer.js"),Some("application/javascript; charset=utf-8"))}))
         .route("/app.js",get(||async{secure(include_str!("../web/app.js"),Some("application/javascript; charset=utf-8"))}))
         .route("/history.js",get(||async{secure(include_str!("../web/history.js"),Some("application/javascript; charset=utf-8"))}))
@@ -347,6 +351,8 @@ pub async fn serve() -> Result<(), String> {
     }
     let settings: Settings = model::load(&data.join("settings.json"))?;
     let app = Arc::new(App {
+        bulk: Mutex::new(Value::Null),
+        bulk_busy: AtomicBool::new(false),
         public_version: Mutex::new(()),
         auth: Arc::new(crate::auth::Auth::new(&data)?),
         remote: RemoteAccess::default(),
@@ -512,6 +518,81 @@ fn idle(core: &mut Core, p: &Profile) -> Result<(), String> {
 }
 async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
     let action = field(&input, "action")?;
+    if action == "listTuningPresets" {
+        return crate::tuning_presets::list(&app.data);
+    }
+    if action == "saveTuningPreset" || action == "deleteTuningPreset" {
+        if app.update_busy.load(Ordering::SeqCst) {
+            return Err("Mise à jour du panneau en cours.".into());
+        }
+        let _guard = app.core.lock().await;
+        if action == "saveTuningPreset" {
+            return crate::tuning_presets::save(
+                &app.data,
+                input["presetId"].as_str(),
+                field(&input, "name")?,
+                &input["values"],
+            );
+        }
+        return crate::tuning_presets::delete(&app.data, field(&input, "presetId")?);
+    }
+    if action == "bulkUpdateStatus" {
+        return Ok(app.bulk.lock().await.clone());
+    }
+    if action == "reviewAllUpdates" || action == "updateAllServers" {
+        if app.update_busy.load(Ordering::SeqCst)
+            || app.steam_busy.load(Ordering::SeqCst)
+            || app.bulk_busy.load(Ordering::SeqCst)
+        {
+            return Err("Une mise à jour groupée ou une installation est déjà en cours.".into());
+        }
+        let latest = latest_public(&app, 60).await?;
+        let mut c = app.core.lock().await;
+        if app.update_busy.load(Ordering::SeqCst) || app.steam_busy.load(Ordering::SeqCst) {
+            return Err("Une installation est en cours.".into());
+        }
+        let (review, profiles) = bulk_plan(&mut c, &latest)?;
+        if action == "reviewAllUpdates" {
+            return Ok(review);
+        }
+        if review["token"].as_str() != Some(field(&input, "token")?) {
+            return Err("La liste des serveurs ou des builds a changé. Rechargez l’aperçu.".into());
+        }
+        if profiles.is_empty() {
+            return Err("Aucun serveur disponible à mettre à jour.".into());
+        }
+        if app.bulk_busy.swap(true, Ordering::SeqCst) {
+            return Err("Une mise à jour groupée est déjà en cours.".into());
+        }
+        for p in &profiles {
+            c.operations.insert(p.id.clone(),json!({"running":true,"kind":"bulkUpdate","message":"En attente de la mise à jour groupée…"}));
+        }
+        drop(c);
+        *app.bulk.lock().await = json!({"running":true,"total":profiles.len(),"completed":0,"results":[],"message":"Mise à jour groupée en cours…"});
+        let background = app.clone();
+        let build = latest["buildId"].as_str().unwrap().to_string();
+        tokio::spawn(async move {
+            for p in profiles {
+                background.core.lock().await.operations.insert(p.id.clone(),json!({"running":true,"kind":"bulkUpdate","message":"Sauvegarde / mise à jour du serveur…"}));
+                let result = bulk_update_one(&background, &p, &build).await;
+                let success = result.is_ok();
+                let message = result.unwrap_or_else(|e| e);
+                background.core.lock().await.operations.insert(p.id.clone(),json!({"running":false,"kind":"bulkUpdate","success":success,"message":message}));
+                let mut status = background.bulk.lock().await;
+                status["results"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!({"name":p.name,"success":success,"message":message}));
+                status["completed"] = json!(status["results"].as_array().unwrap().len());
+            }
+            let mut status = background.bulk.lock().await;
+            status["running"] = json!(false);
+            status["message"] =
+                json!("Mise à jour groupée terminée. Consultez le résultat de chaque serveur.");
+            background.bulk_busy.store(false, Ordering::SeqCst);
+        });
+        return Ok(json!({"message":"Mise à jour groupée confirmée."}));
+    }
     if action == "prepareStart" || action == "launchDecision" {
         let id = field(&input, "id")?;
         let mut c = app.core.lock().await;
@@ -1106,8 +1187,8 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
                 .cloned()
                 .ok_or("Identité du processus ARK indisponible.")?;
             let password = if action == "stop" {
-                Some(model::admin_password(&p).map_err(|e| {
-                    format!("Arrêt propre impossible : {e} Aucun arrêt forcé automatique.")
+                Some(model::admin_password(&p).map_err(|_| {
+                    "Arrêt propre indisponible : ce serveur a été lancé sans RCON configuré. RCON sera préparé automatiquement avant son prochain lancement. Un redémarrage est nécessaire pour l’activer dans ARK ; aucun arrêt forcé automatique.".to_string()
                 })?)
             } else {
                 None
@@ -1298,6 +1379,19 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
             return crate::tuning_save::read(&app.data, &p);
         }
         if action == "autoSaveTuning" {
+            return Err("L’enregistrement automatique des curseurs est désactivé. Actualisez le panneau puis confirmez vos changements.".into());
+        }
+        if action == "listTuningHistory" {
+            let current = crate::tuning_save::read(&app.data, &p)?;
+            return crate::tuning_history::list(&app.data, &p, &current);
+        }
+        if action == "reviewTuning" || action == "confirmTuning" {
+            let current = crate::tuning_save::read(&app.data, &p)?;
+            let review = crate::tuning_history::review(
+                &current,
+                field(&input, "revision")?,
+                &input["changes"],
+            )?;
             core.manager.discover(&p);
             let defer = core.manager.running(id)
                 || core.manager.busy(id)
@@ -1305,6 +1399,14 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
                     .operations
                     .get(id)
                     .is_some_and(|v| v["running"] == true);
+            if action == "reviewTuning" {
+                let mut review = review;
+                review["deferred"] = json!(defer);
+                return Ok(review);
+            }
+            if review["token"].as_str() != Some(field(&input, "token")?) {
+                return Err("L’aperçu a changé. Vérifiez à nouveau les changements.".into());
+            }
             return crate::tuning_save::save(
                 &app.data,
                 &p,
@@ -1498,13 +1600,34 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
                     .map_err(|e| e.to_string())?;
                 }
                 // save() writes JSON; INI content uses the same atomic replace primitive through save_bytes.
-                model::save_bytes(&file, text.as_bytes())?;
+                let before = crate::tuning_save::read(&app.data, &p)?;
+                let history = crate::tuning_history::begin_raw(&app.data, &p, &before)?;
+                if let Err(error) = model::save_bytes(&file, text.as_bytes()) {
+                    if let Ok(now) = crate::tuning_save::read(&app.data, &p) {
+                        let _ = crate::tuning_history::recover(&app.data, &p, &now);
+                    }
+                    return Err(error);
+                }
+                let after = crate::tuning_save::read(&app.data, &p)?;
+                crate::tuning_history::complete_raw(&app.data, &p, history, &after)?;
                 Ok(
                     json!({"message":"Configuration enregistrée ; copie précédente conservée à côté du fichier."}),
                 )
             }
             "saveTuning" => {
-                crate::config::save(&p, &input["hashes"], &input["changes"])?;
+                let current = crate::tuning_save::read(&app.data, &p)?;
+                if current["hashes"] != input["hashes"] {
+                    return Err(
+                        "Les fichiers INI ont changé. Rechargez avant d’enregistrer.".into(),
+                    );
+                }
+                crate::tuning_save::save(
+                    &app.data,
+                    &p,
+                    current["revision"].as_str().unwrap(),
+                    &input["changes"],
+                    false,
+                )?;
                 Ok(
                     json!({"message":"Réglages enregistrés. Les autres paramètres sont conservés et les fichiers précédents ont été sauvegardés."}),
                 )
@@ -1513,7 +1636,17 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
                 if input["preset"]["format"] != "ark-panel-tuning-v1" {
                     return Err("Format de profil incompatible.".into());
                 }
-                crate::config::save(&p, &input["hashes"], &input["preset"]["values"])?;
+                let current = crate::tuning_save::read(&app.data, &p)?;
+                if current["hashes"] != input["hashes"] {
+                    return Err("Les fichiers INI ont changé. Rechargez avant d’importer.".into());
+                }
+                crate::tuning_save::save(
+                    &app.data,
+                    &p,
+                    current["revision"].as_str().unwrap(),
+                    &input["preset"]["values"],
+                    false,
+                )?;
                 Ok(
                     json!({"message":"Profil de réglages importé. Les adresses, mots de passe et ports restent propres au serveur."}),
                 )
@@ -1852,6 +1985,104 @@ async fn refresh_health(app: &Shared) {
         app.core.lock().await.health.insert(p.id, health);
     }
 }
+fn bulk_plan(c: &mut Core, latest: &Value) -> Result<(Value, Vec<Profile>), String> {
+    let mut rows = vec![];
+    let mut selected = vec![];
+    let mut identities = vec![];
+    for p in c.settings.profiles.clone() {
+        let installed = crate::versions::installed(Path::new(&p.directory));
+        if !installed["buildId"].is_string() || installed["buildId"] == latest["buildId"] {
+            continue;
+        }
+        c.manager.discover(&p);
+        let running = c.manager.running(&p.id);
+        let busy = c.manager.busy(&p.id)
+            || c.operations
+                .get(&p.id)
+                .is_some_and(|o| o["running"] == true);
+        let reason = if busy {
+            Some("Serveur occupé : ignoré.")
+        } else if running && model::admin_password(&p).is_err() {
+            Some("RCON requis pour l’arrêt propre : ignoré.")
+        } else {
+            None
+        };
+        if reason.is_none() {
+            selected.push(p.clone());
+        }
+        identities.push(
+            json!({"profile":p,"installed":installed["buildId"],"running":running,"reason":reason}),
+        );
+        rows.push(json!({"id":p.id,"name":p.name,"installedBuild":installed["buildId"],"latestBuild":latest["buildId"],"running":running,"eligible":reason.is_none(),"reason":reason}));
+    }
+    let token = crate::config::hash(
+        json!({"build":latest["buildId"],"servers":identities})
+            .to_string()
+            .as_bytes(),
+    );
+    Ok((
+        json!({"token":token,"servers":rows,"count":selected.len()}),
+        selected,
+    ))
+}
+async fn bulk_update_one(app: &Shared, p: &Profile, build: &str) -> Result<String, String> {
+    let was_running = app.core.lock().await.manager.running(&p.id);
+    if was_running {
+        let password = model::admin_password(p)?;
+        crate::rcon::command(p.rcon_port, &password, "SaveWorld").await?;
+        crate::rcon::exit(p.rcon_port, &password).await?;
+        let mut stopped = false;
+        for _ in 0..150 {
+            if !app.core.lock().await.manager.running(&p.id) {
+                stopped = true;
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+        }
+        if !stopped {
+            return Err("Arrêt propre non confirmé : mise à jour annulée pour ce serveur. Aucun arrêt forcé.".into());
+        }
+    }
+    let profile = p.clone();
+    let data = app.data.clone();
+    tokio::task::spawn_blocking(move || {
+        let saved = Path::new(&profile.directory).join("ShooterGame/Saved");
+        if saved.exists() && !hash_tree(&saved)?.is_empty() {
+            backup_operation(&profile, &data, None)?;
+        }
+        Ok::<(), String>(())
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    {
+        let mut c = app.core.lock().await;
+        let steam = crate::steamcmd::status(&c.settings.steamcmd, &app.data)["path"]
+            .as_str()
+            .ok_or("SteamCMD introuvable.")?
+            .to_string();
+        c.manager.steam_job(
+            &p.id,
+            "update",
+            &steam,
+            Some(Path::new(&p.directory)),
+            false,
+        )?;
+    }
+    wait_steam(app, &p.id).await?;
+    let installed = crate::versions::installed(Path::new(&p.directory));
+    if installed["complete"] != true || installed["buildId"] != build {
+        return Err("Build installé non confirmé : serveur conservé à l’arrêt.".into());
+    }
+    if was_running {
+        app.core.lock().await.manager.start(p)?;
+    }
+    Ok(if was_running {
+        "Mise à jour vérifiée ; serveur relancé."
+    } else {
+        "Mise à jour vérifiée ; serveur conservé à l’arrêt."
+    }
+    .into())
+}
 async fn latest_public(app: &Shared, freshness: u64) -> Result<Value, String> {
     let _guard = app.public_version.lock().await;
     let path = crate::versions::cache_path(&app.data, "_public_version");
@@ -2178,6 +2409,8 @@ mod http_tests {
             mods: String::new(),
         };
         let app = Arc::new(App {
+            bulk: Mutex::new(Value::Null),
+            bulk_busy: AtomicBool::new(false),
             public_version: Mutex::new(()),
             core: Mutex::new(Core {
                 settings: Settings {
@@ -2342,6 +2575,8 @@ mod http_tests {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let app = Arc::new(App {
+            bulk: Mutex::new(Value::Null),
+            bulk_busy: AtomicBool::new(false),
             public_version: Mutex::new(()),
             core: Mutex::new(Core {
                 settings: Settings::default(),

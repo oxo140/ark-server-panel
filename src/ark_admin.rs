@@ -72,3 +72,24 @@ pub fn save(p: &Profile, expected: &str, enabled: bool, password: &str) -> Resul
         json!({"admin":read(p)?,"message":"Administration ARK enregistrée. RCON sera appliqué au prochain lancement du serveur."}),
     )
 }
+/// Prepare the administration channel before launching ARK, never a live server.
+pub fn ensure(p: &Profile) -> Result<(), String> {
+    let (text, enabled, password) = values(p)?;
+    if enabled
+        && !password.is_empty()
+        && config::read_value(&text, SECTION, "RCONPort") == Some(p.rcon_port.to_string())
+    {
+        return Ok(());
+    }
+    let generated = if password.is_empty() {
+        format!(
+            "{}{}",
+            uuid::Uuid::new_v4().simple(),
+            uuid::Uuid::new_v4().simple()
+        )
+    } else {
+        String::new()
+    };
+    save(p, &revision(p, &text, enabled, &password), true, &generated)?;
+    Ok(())
+}

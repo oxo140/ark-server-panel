@@ -14,6 +14,9 @@ fn main() {
         }
         let at = args.iter().position(|a| a == "+force_install_dir").unwrap();
         let dir = PathBuf::from(&args[at + 1]);
+        if dir.join("fail-update").exists() {
+            std::process::exit(1);
+        }
         fs::create_dir_all(dir.join("steamapps")).unwrap();
         fs::write(dir.join("steamapps/appmanifest_2430930.acf"),format!("\"AppState\" {{ \"appid\" \"2430930\" \"buildid\" \"{build}\" \"StateFlags\" \"4\" }}")).unwrap();
         fs::create_dir_all(dir.join("ShooterGame/Binaries/Win64")).unwrap();

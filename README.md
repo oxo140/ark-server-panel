@@ -1,5 +1,17 @@
 # ARK Server Panel
 
+### Version 2.6.0 — Profils, validation et retours arrière
+
+Les cartes Solo/Duo sont remplacées par une bibliothèque de **profils de réglages nommés**. Créer ou mettre à jour un profil enregistre un modèle réutilisable, sans modifier le serveur. Charger un profil prépare les curseurs en brouillon. **Vérifier et confirmer les changements** affiche les différences ; seul **Confirmer et enregistrer** applique les modifications. Fermer sans confirmer abandonne les brouillons après avertissement. L’autosauvegarde des curseurs est désactivée, y compris les requêtes provenant d’anciens onglets.
+
+L’**historique des réglages** conserve les dix dernières validations par serveur. **Préparer la restauration** charge les valeurs précédentes pour nouvel aperçu et confirmation. Les copies entre serveurs, imports JSON et changements des réglages guidés depuis l’éditeur INI sont inclus. Le retour arrière porte sur les réglages du jeu, sans restaurer les ports, mots de passe, identité du serveur ou clés INI inconnues. Chaque validation est protégée par un journal avant écriture ; après une interruption, un point dont l’état n’est pas certain est signalé. Les profils nommés et l’historique persistent au redémarrage. Pour un serveur actif, les changements confirmés sont conservés en attente puis appliqués après son arrêt.
+
+L’administration ARK est désormais à droite des mods dans **Paramètres**, sous les ports. Le mot de passe reste masqué, n’est jamais relu par l’interface et est conservé si le champ est laissé vide. RCON est automatiquement préparé avant chaque lancement : `RCONEnabled=True`, port du profil, secret existant conservé ou nouveau mot de passe aléatoire local si absent. Cette préparation ne peut pas activer RCON rétroactivement dans un processus déjà lancé sans RCON : ce serveur doit être redémarré une fois. Le panneau ne remplace jamais un échec d’arrêt propre par un arrêt forcé automatique.
+
+**Tout mettre à jour**, à gauche d’**Ajouter un serveur**, apparaît quand des builds diffèrent. Vérifiez la liste puis confirmez : les serveurs déjà à jour sont ignorés ; les actifs sont sauvegardés et arrêtés par RCON, mis à jour puis relancés si la vérification réussit ; les arrêtés restent arrêtés. Les serveurs occupés ou actifs sans RCON sont signalés et ignorés. Les téléchargements sont traités successivement et les erreurs sont isolées par serveur.
+
+Vérifications isolées : `node tests/settings-workflow.cjs`, `node tests/bulk-updates.cjs`, `node tests/lifecycle-clusters.cjs`. Elles utilisent des profils, fichiers, processus ARK et SteamCMD fictifs ; aucun téléchargement ARK n’est nécessaire.
+
 ### Version 2.5.2 — Copie entre serveurs
 
 Dans **Configuration INI**, le bouton **Copier vers un autre serveur**, à droite d’**Édition texte INI**, permet de choisir le destinataire et de vérifier les différences avant confirmation. Il copie les réglages guidés enregistrés, y compris les valeurs par défaut et les changements source en attente. L’identité du destinataire (nom, carte, dossiers, ports, mods), ses mots de passe et les réglages INI inconnus sont conservés. Une modification concurrente invalide l’aperçu.

@@ -24,6 +24,8 @@ mod tailscale;
 mod trash;
 mod tray;
 mod tuning_copy;
+mod tuning_history;
+mod tuning_presets;
 mod tuning_save;
 mod updates;
 mod versions;

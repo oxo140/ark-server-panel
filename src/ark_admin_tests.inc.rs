@@ -1,6 +1,15 @@
 mod ark_admin_tests {
     use super::*;
     #[test]
+    fn launch_prepares_rcon_once_and_keeps_existing_credentials() {
+        let root=std::env::temp_dir().join(format!("ark-managed-rcon-{}",uuid::Uuid::new_v4()));
+        let p=Profile{id:"managed".into(),name:"Server".into(),directory:root.to_string_lossy().into(),map:"TheIsland_WP".into(),game_port:7777,rcon_port:27020,mods:String::new()};
+        ensure(&p).unwrap();let password=model::admin_password(&p).unwrap();assert_eq!(password.len(),64);
+        let path=model::ini_path(&p,"GameUserSettings.ini").unwrap();let before=std::fs::read(&path).unwrap();ensure(&p).unwrap();assert_eq!(std::fs::read(&path).unwrap(),before);
+        let current=read(&p).unwrap();save(&p,current["revision"].as_str().unwrap(),false,"custom-secret-123").unwrap();ensure(&p).unwrap();assert_eq!(model::admin_password(&p).unwrap(),"custom-secret-123");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
     fn admin_form_enables_rcon_preserves_ini_and_never_returns_password() {
         let root = std::env::temp_dir().join(format!("ark-admin-{}", uuid::Uuid::new_v4()));
         let p = Profile {

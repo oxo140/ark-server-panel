@@ -3346,5 +3346,253 @@
   "Actualiser l’aperçu": [
     "Refresh preview",
     "Actualizar vista previa"
+  ],
+  "Modifiez les réglages, vérifiez les différences puis confirmez pour enregistrer. Un serveur actif conserve les changements confirmés en attente jusqu’à son arrêt.": [
+    "Edit settings, review differences, then confirm to save. Confirmed changes for a running server remain pending until it stops.",
+    "Modifica los ajustes, revisa las diferencias y confirma para guardar. Los cambios confirmados de un servidor activo quedan pendientes hasta que se detenga."
+  ],
+  "Changements en brouillon : vérifiez puis confirmez pour enregistrer.": [
+    "Draft changes: review and confirm to save.",
+    "Cambios en borrador: revisa y confirma para guardar."
+  ],
+  "Enregistrement des changements confirmés…": [
+    "Saving confirmed changes…",
+    "Guardando cambios confirmados…"
+  ],
+  "Changements confirmés en attente de l’arrêt du serveur.": [
+    "Confirmed changes waiting for the server to stop.",
+    "Cambios confirmados pendientes de que se detenga el servidor."
+  ],
+  "Aucun changement en attente de confirmation.": [
+    "No changes awaiting confirmation.",
+    "No hay cambios pendientes de confirmación."
+  ],
+  "Confirmer les changements de réglages": [
+    "Confirm setting changes",
+    "Confirmar cambios de ajustes"
+  ],
+  "Confirmer et enregistrer": [
+    "Confirm and save",
+    "Confirmar y guardar"
+  ],
+  "Vérifier et confirmer les changements": [
+    "Review and confirm changes",
+    "Revisar y confirmar cambios"
+  ],
+  "Revenir aux brouillons": [
+    "Return to drafts",
+    "Volver a los borradores"
+  ],
+  "Serveur actif : changements enregistrés en attente, application après son arrêt.": [
+    "Running server: changes saved as pending, applied after it stops.",
+    "Servidor activo: cambios guardados como pendientes, se aplican cuando se detenga."
+  ],
+  "Serveur arrêté : changements appliqués après confirmation.": [
+    "Stopped server: changes applied after confirmation.",
+    "Servidor detenido: cambios aplicados tras la confirmación."
+  ],
+  "Changements confirmés et enregistrés.": [
+    "Changes confirmed and saved.",
+    "Cambios confirmados y guardados."
+  ],
+  "Changements confirmés en attente. Application après l’arrêt du serveur.": [
+    "Changes confirmed as pending. Applied after the server stops.",
+    "Cambios confirmados como pendientes. Se aplican cuando se detenga el servidor."
+  ],
+  "Fermer et abandonner les changements non confirmés ?": [
+    "Close and discard unconfirmed changes?",
+    "¿Cerrar y descartar los cambios sin confirmar?"
+  ],
+  "Enregistrez vos réglages sous un nom pour les réutiliser. Charger un profil prépare un brouillon ; le serveur ne change qu’après confirmation.": [
+    "Save named settings profiles to reuse them. Loading a profile prepares a draft; the server changes only after confirmation.",
+    "Guarda perfiles de ajustes con nombre para reutilizarlos. Cargar un perfil prepara un borrador; el servidor solo cambia tras confirmar."
+  ],
+  "Nom du profil de réglages": [
+    "Settings profile name",
+    "Nombre del perfil de ajustes"
+  ],
+  "Mon profil PvE": [
+    "My PvE profile",
+    "Mi perfil PvE"
+  ],
+  "Créer un profil avec ces réglages": [
+    "Create a profile with these settings",
+    "Crear un perfil con estos ajustes"
+  ],
+  "Choisir un profil enregistré": [
+    "Choose a saved profile",
+    "Elegir un perfil guardado"
+  ],
+  "Profils enregistrés": [
+    "Saved profiles",
+    "Perfiles guardados"
+  ],
+  "Charger en brouillon": [
+    "Load as draft",
+    "Cargar como borrador"
+  ],
+  "Mettre à jour le profil": [
+    "Update profile",
+    "Actualizar perfil"
+  ],
+  "Supprimer le profil": [
+    "Delete profile",
+    "Eliminar perfil"
+  ],
+  "Historique des réglages": [
+    "Settings history",
+    "Historial de ajustes"
+  ],
+  "Les 10 dernières validations de ce serveur. Restaurer prépare les valeurs précédentes pour vérification et confirmation. Ports et mots de passe exclus.": [
+    "The last 10 confirmations for this server. Restore prepares previous values for review and confirmation. Ports and passwords are excluded.",
+    "Las últimas 10 confirmaciones de este servidor. Restaurar prepara los valores anteriores para revisar y confirmar. Puertos y contraseñas excluidos."
+  ],
+  "Actualiser les profils et l’historique": [
+    "Refresh profiles and history",
+    "Actualizar perfiles e historial"
+  ],
+  "Réglages modifiés": [
+    "Changed settings",
+    "Ajustes modificados"
+  ],
+  "Préparer la restauration": [
+    "Prepare restore",
+    "Preparar restauración"
+  ],
+  "Aucune validation enregistrée pour ce serveur.": [
+    "No confirmations recorded for this server.",
+    "No hay confirmaciones registradas para este servidor."
+  ],
+  "Validation interrompue : vérifier l’état actuel.": [
+    "Interrupted confirmation: check current state.",
+    "Confirmación interrumpida: verifica el estado actual."
+  ],
+  "Profil de réglages enregistré. Le serveur n’a pas été modifié.": [
+    "Settings profile saved. The server was not changed.",
+    "Perfil de ajustes guardado. El servidor no se ha modificado."
+  ],
+  "Profil chargé en brouillon. Vérifiez puis confirmez les changements.": [
+    "Profile loaded as a draft. Review and confirm the changes.",
+    "Perfil cargado como borrador. Revisa y confirma los cambios."
+  ],
+  "Profil de réglages mis à jour. Aucun réglage serveur appliqué.": [
+    "Settings profile updated. No server settings applied.",
+    "Perfil de ajustes actualizado. No se han aplicado ajustes al servidor."
+  ],
+  "Profil de réglages supprimé.": [
+    "Settings profile deleted.",
+    "Perfil de ajustes eliminado."
+  ],
+  "Restauration préparée en brouillon. Confirmez pour enregistrer.": [
+    "Restore prepared as a draft. Confirm to save.",
+    "Restauración preparada como borrador. Confirma para guardar."
+  ],
+  "Remplacer les brouillons actuels ?": [
+    "Replace current drafts?",
+    "¿Reemplazar los borradores actuales?"
+  ],
+  "Remplacer les réglages de ce profil enregistré ?": [
+    "Replace this saved profile’s settings?",
+    "¿Reemplazar los ajustes de este perfil guardado?"
+  ],
+  "Supprimer ce profil de réglages ? Les serveurs restent inchangés.": [
+    "Delete this settings profile? Servers remain unchanged.",
+    "¿Eliminar este perfil de ajustes? Los servidores no cambian."
+  ],
+  "Enregistrer l’administration": [
+    "Save administration settings",
+    "Guardar administración"
+  ],
+  "Laisser vide conserve le mot de passe actuel. Utilisez Enregistrer l’administration pour confirmer. Ce mot de passe est exclu des profils de réglages et de l’historique.": [
+    "Leave blank to keep the current password. Use Save administration settings to confirm. This password is excluded from settings profiles and history.",
+    "Deja vacío para conservar la contraseña actual. Utiliza Guardar administración para confirmar. Esta contraseña se excluye de los perfiles de ajustes y del historial."
+  ],
+  "Tout mettre à jour": [
+    "Update all",
+    "Actualizar todos"
+  ],
+  "Mettre à jour les serveurs": [
+    "Update servers",
+    "Actualizar servidores"
+  ],
+  "Confirmer les mises à jour": [
+    "Confirm updates",
+    "Confirmar actualizaciones"
+  ],
+  "Vérification du dernier build public…": [
+    "Checking the latest public build…",
+    "Comprobando la última build pública…"
+  ],
+  "Vérifiez les serveurs concernés puis confirmez.": [
+    "Review the affected servers, then confirm.",
+    "Revisa los servidores afectados y confirma."
+  ],
+  "Aucun serveur disponible à mettre à jour.": [
+    "No servers available to update.",
+    "No hay servidores disponibles para actualizar."
+  ],
+  "Mise à jour groupée en cours…": [
+    "Bulk update in progress…",
+    "Actualización de grupo en curso…"
+  ],
+  "Mise à jour groupée terminée. Consultez le résultat de chaque serveur.": [
+    "Bulk update finished. Check each server’s result.",
+    "Actualización de grupo finalizada. Consulta el resultado de cada servidor."
+  ],
+  "Serveurs traités": [
+    "Servers processed",
+    "Servidores procesados"
+  ],
+  "Arrêt propre, mise à jour et relancement": [
+    "Graceful stop, update and restart",
+    "Parada limpia, actualización y reinicio"
+  ],
+  "Mise à jour, puis reste arrêté": [
+    "Update, then remain stopped",
+    "Actualizar y mantener detenido"
+  ],
+  "Serveur occupé : ignoré.": [
+    "Server busy: skipped.",
+    "Servidor ocupado: omitido."
+  ],
+  "RCON requis pour l’arrêt propre : ignoré.": [
+    "RCON required for graceful shutdown: skipped.",
+    "Se requiere RCON para una parada limpia: omitido."
+  ],
+  "Mise à jour vérifiée ; serveur relancé.": [
+    "Update verified; server restarted.",
+    "Actualización verificada; servidor reiniciado."
+  ],
+  "Mise à jour vérifiée ; serveur conservé à l’arrêt.": [
+    "Update verified; server kept stopped.",
+    "Actualización verificada; servidor mantenido detenido."
+  ],
+  "Seuls les builds différents sont mis à jour. Un serveur actif est sauvegardé, arrêté proprement via RCON puis relancé après vérification. Un serveur arrêté reste arrêté. Aucun arrêt forcé ; les serveurs occupés ou sans RCON sont ignorés.": [
+    "Only different builds are updated. A running server is saved, stopped gracefully through RCON and restarted after verification. A stopped server stays stopped. No forced shutdown; busy servers or those without RCON are skipped.",
+    "Solo se actualizan las builds diferentes. Un servidor activo se guarda, se detiene limpiamente mediante RCON y se reinicia tras verificar. Un servidor detenido permanece detenido. Sin paradas forzadas; se omiten los servidores ocupados o sin RCON."
+  ],
+  "RCON est préparé automatiquement avant chaque lancement pour permettre l’arrêt propre.": [
+    "RCON is prepared automatically before each launch to enable graceful shutdown.",
+    "RCON se prepara automáticamente antes de cada inicio para permitir una parada limpia."
+  ],
+  "Confirmer l’enregistrement de ce fichier INI ? Les réglages du jeu modifiés seront ajoutés à l’historique.": [
+    "Confirm saving this INI file? Changed game settings will be added to history.",
+    "¿Confirmar el guardado de este INI? Los ajustes del juego modificados se añadirán al historial."
+  ],
+  "Les réglages restent en brouillon jusqu’à votre confirmation.": [
+    "Settings remain drafts until you confirm them.",
+    "Los ajustes permanecen en borrador hasta que los confirmes."
+  ],
+  "Importer / exporter des fichiers de réglages": [
+    "Import / export settings files",
+    "Importar / exportar archivos de ajustes"
+  ],
+  "Validation avant application": [
+    "Confirm before applying",
+    "Confirmar antes de aplicar"
+  ],
+  "Arrêt propre indisponible : ce serveur a été lancé sans RCON configuré. RCON sera préparé automatiquement avant son prochain lancement. Un redémarrage est nécessaire pour l’activer dans ARK ; aucun arrêt forcé automatique.": [
+    "Graceful shutdown unavailable: this server was started without RCON configured. RCON will be prepared automatically before its next launch. A restart is required to activate it in ARK; there is no automatic forced shutdown.",
+    "Parada limpia no disponible: este servidor se inició sin RCON configurado. RCON se preparará automáticamente antes de su próximo inicio. Se requiere un reinicio para activarlo en ARK; no hay parada forzada automática."
   ]
 }
