@@ -424,6 +424,23 @@ pub async fn serve() -> Result<(), String> {
         }
     });
     let scheduled = app.clone();
+    let daily = app.clone();
+    tokio::spawn(async move {
+        loop {
+            {
+                let c = daily.core.lock().await;
+                for p in &c.settings.profiles {
+                    let result = crate::tuning_save::read(&daily.data, p).and_then(|current| {
+                        crate::tuning_backups::capture(&daily.data, p, &current)
+                    });
+                    if let Err(e) = result {
+                        eprintln!("Sauvegarde quotidienne des réglages : {e}");
+                    }
+                }
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+        }
+    });
     let autosaved = app.clone();
     tokio::spawn(async move {
         loop {
@@ -1379,7 +1396,24 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
             return crate::tuning_save::read(&app.data, &p);
         }
         if action == "autoSaveTuning" {
-            return Err("L’enregistrement automatique des curseurs est désactivé. Actualisez le panneau puis confirmez vos changements.".into());
+            core.manager.discover(&p);
+            let defer = core.manager.running(id)
+                || core.manager.busy(id)
+                || core
+                    .operations
+                    .get(id)
+                    .is_some_and(|v| v["running"] == true);
+            return crate::tuning_save::save(
+                &app.data,
+                &p,
+                field(&input, "revision")?,
+                &input["changes"],
+                defer,
+            );
+        }
+        if action == "listTuningBackups" {
+            let current = crate::tuning_save::read(&app.data, &p)?;
+            return crate::tuning_backups::capture(&app.data, &p, &current);
         }
         if action == "listTuningHistory" {
             let current = crate::tuning_save::read(&app.data, &p)?;
@@ -1602,6 +1636,7 @@ async fn dispatch(app: Shared, input: Value) -> Result<Value, String> {
                 // save() writes JSON; INI content uses the same atomic replace primitive through save_bytes.
                 let before = crate::tuning_save::read(&app.data, &p)?;
                 let history = crate::tuning_history::begin_raw(&app.data, &p, &before)?;
+                crate::tuning_backups::capture(&app.data, &p, &before)?;
                 if let Err(error) = model::save_bytes(&file, text.as_bytes()) {
                     if let Ok(now) = crate::tuning_save::read(&app.data, &p) {
                         let _ = crate::tuning_history::recover(&app.data, &p, &now);

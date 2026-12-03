@@ -1,5 +1,12 @@
 # Modifications
 
+## 2.6.1 — 3 décembre 2026
+
+- Retour de l’enregistrement automatique des curseurs et cases, avec délai court et protection des modifications concurrentes. Fermeture de la fenêtre du serveur après enregistrement ; proposition Junie et restauration toujours vérifiées avant confirmation.
+- Sauvegardes des réglages guidés par serveur toutes les 24 heures pendant que le panneau fonctionne, conservées dix jours (dix instantanés au maximum). Premier instantané de référence avant modification ; reprise après interruption sans inventer de sauvegardes manquantes. Valeurs en attente incluses, ports et secrets exclus.
+- Bibliothèque de profils conservée ; chargement appliqué automatiquement. Restauration des sauvegardes quotidiennes avec aperçu et confirmation, conservation des mots de passe et ports actuels.
+
+
 ## 2.6.0 — 3 décembre 2026
 
 - Suppression des cartes Solo/Duo et de l’autosauvegarde des curseurs : les modifications restent en brouillon, puis un aperçu et une confirmation sont requis. Les anciennes requêtes d’autosauvegarde sont refusées.

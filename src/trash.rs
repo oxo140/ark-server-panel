@@ -250,6 +250,7 @@ fn owned_paths(data: &Path, p: &Profile) -> Result<Vec<PathBuf>, String> {
         "tuning-pending-",
         "tuning-history-",
         "tuning-history-intent-",
+        "tuning-daily-",
     ] {
         paths.push(data.join(format!("{prefix}{}.json", p.id)));
     }

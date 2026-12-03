@@ -104,6 +104,7 @@ pub fn save(
     defer: bool,
 ) -> Result<Value, String> {
     let current = read(data, p)?;
+    crate::tuning_backups::capture(data, p, &current)?;
     crate::tuning_history::recover(data, p, &current)?;
     if let Some(e) = current["pendingError"].as_str() {
         return Err(e.into());
@@ -166,7 +167,7 @@ pub fn save(
     }
     crate::tuning_history::complete(data, p, history)?;
     Ok(
-        json!({"tuning":read(data,p)?,"message":if defer{"Changements confirmés en attente. Application après l’arrêt du serveur."}else{"Changements confirmés et enregistrés."}}),
+        json!({"tuning":read(data,p)?,"message":if defer{"Réglages enregistrés. Application après l’arrêt du serveur."}else{"Réglages enregistrés automatiquement."}}),
     )
 }
 pub fn apply(data: &Path, p: &Profile) -> Result<(), String> {

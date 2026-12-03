@@ -3594,5 +3594,69 @@
   "Arrêt propre indisponible : ce serveur a été lancé sans RCON configuré. RCON sera préparé automatiquement avant son prochain lancement. Un redémarrage est nécessaire pour l’activer dans ARK ; aucun arrêt forcé automatique.": [
     "Graceful shutdown unavailable: this server was started without RCON configured. RCON will be prepared automatically before its next launch. A restart is required to activate it in ARK; there is no automatic forced shutdown.",
     "Parada limpia no disponible: este servidor se inició sin RCON configurado. RCON se preparará automáticamente antes de su próximo inicio. Se requiere un reinicio para activarlo en ARK; no hay parada forzada automática."
+  ],
+  "Enregistrement automatique": [
+    "Automatic saving",
+    "Guardado automático"
+  ],
+  "Enregistrement automatique en attente…": [
+    "Automatic save pending…",
+    "Guardado automático pendiente…"
+  ],
+  "Proposition en brouillon : vérifiez puis confirmez.": [
+    "Draft proposal: review and confirm.",
+    "Propuesta en borrador: revisa y confirma."
+  ],
+  "Réglages enregistrés. Application après l’arrêt du serveur.": [
+    "Settings saved. Applied after the server stops.",
+    "Ajustes guardados. Se aplicarán al detener el servidor."
+  ],
+  "Les réglages guidés sont enregistrés automatiquement après modification.": [
+    "Guided settings are saved automatically after editing.",
+    "Los ajustes guiados se guardan automáticamente al modificarlos."
+  ],
+  "Enregistrement automatique après modification. Attendez « Tous les réglages sont enregistrés » avant de fermer le navigateur. Serveur actif : application aux fichiers après son arrêt. Une sauvegarde quotidienne est conservée pendant 10 jours, tant que le panneau fonctionne.": [
+    "Edits save automatically. Wait for “All settings are saved” before closing the browser. Running server: files are updated after it stops. A daily snapshot is retained for 10 days while the panel runs.",
+    "Los cambios se guardan automáticamente. Espera a que se confirme el guardado antes de cerrar el navegador. Servidor activo: los archivos se actualizan al detenerlo. Se conserva una copia diaria durante 10 días mientras el panel funciona."
+  ],
+  "Enregistrez vos réglages sous un nom pour les réutiliser. Charger un profil enregistre ses réglages automatiquement.": [
+    "Save named settings profiles to reuse them. Loading a profile saves its settings automatically.",
+    "Guarda perfiles de ajustes con nombre para reutilizarlos. Cargar un perfil guarda sus ajustes automáticamente."
+  ],
+  "Charger le profil": [
+    "Load profile",
+    "Cargar perfil"
+  ],
+  "Sauvegardes des réglages": [
+    "Settings backups",
+    "Copias de ajustes"
+  ],
+  "Une sauvegarde toutes les 24 heures, conservée pendant 10 jours. Première sauvegarde au chargement ; après une interruption du panneau, reprise au démarrage sans inventer les jours manquants. Restaurer demande confirmation. Ports et mots de passe actuels conservés.": [
+    "One snapshot every 24 hours, retained for 10 days. First snapshot on load; after downtime, snapshots resume at startup without inventing missing days. Restore requires confirmation. Current ports and passwords are preserved.",
+    "Una copia cada 24 horas, conservada durante 10 días. Primera copia al cargar; tras una interrupción se reanudan al iniciar sin inventar los días faltantes. Restaurar requiere confirmación. Se conservan los puertos y contraseñas actuales."
+  ],
+  "Actualiser les profils et sauvegardes": [
+    "Refresh profiles and backups",
+    "Actualizar perfiles y copias"
+  ],
+  "Sauvegarde quotidienne": [
+    "Daily snapshot",
+    "Copia diaria"
+  ],
+  "Aucune sauvegarde quotidienne pour ce serveur.": [
+    "No daily snapshots for this server.",
+    "No hay copias diarias de este servidor."
+  ],
+  "Profil chargé et enregistré.": [
+    "Profile loaded and saved.",
+    "Perfil cargado y guardado."
+  ],
+  "Vérifiez le statut de l’enregistrement.": [
+    "Check the save status.",
+    "Comprueba el estado del guardado."
+  ],
+  "Vitesse joueur et volants : enregistrement automatique.": [
+    "Player and flyer speed: saving automatically.",
+    "Velocidad de jugador y voladores: guardado automático."
   ]
 }

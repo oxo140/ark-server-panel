@@ -1,5 +1,12 @@
 # ARK Server Panel
 
+### Version 2.6.1 — Enregistrement automatique et sauvegardes quotidiennes
+
+Les curseurs et cases des réglages guidés sont enregistrés automatiquement après une courte pause. Attendez **Tous les réglages sont enregistrés** avant de fermer le navigateur. Le bouton **Enregistrer maintenant** permet de terminer sans attendre. Un serveur actif conserve les modifications en attente, appliquées aux fichiers après son arrêt. Les propositions Junie et restaurations gardent un aperçu et une confirmation ; l’éditeur texte INI et le mot de passe administrateur conservent leurs boutons explicites.
+
+**Sauvegardes des réglages** remplace l’historique des dix validations : un instantané effectif par serveur toutes les 24 heures, conservé pendant dix jours, au maximum dix instantanés. La première référence est créée au chargement ou avant la première modification. Le panneau doit fonctionner pour effectuer les sauvegardes, sans dépendre d’un navigateur ouvert. Au redémarrage après interruption, une sauvegarde est faite si nécessaire ; les jours manquants ne sont pas reconstitués. Les réglages en attente sont inclus. Restaurer prépare les valeurs de cet instantané puis demande confirmation, en préservant les ports, mots de passe et clés INI inconnues actuels. Les profils nommés restent disponibles et leur chargement enregistre automatiquement leurs valeurs.
+
+
 ### Version 2.6.0 — Profils, validation et retours arrière
 
 Les cartes Solo/Duo sont remplacées par une bibliothèque de **profils de réglages nommés**. Créer ou mettre à jour un profil enregistre un modèle réutilisable, sans modifier le serveur. Charger un profil prépare les curseurs en brouillon. **Vérifier et confirmer les changements** affiche les différences ; seul **Confirmer et enregistrer** applique les modifications. Fermer sans confirmer abandonne les brouillons après avertissement. L’autosauvegarde des curseurs est désactivée, y compris les requêtes provenant d’anciens onglets.
